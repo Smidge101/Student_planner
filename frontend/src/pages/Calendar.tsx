@@ -16,7 +16,7 @@ import {
   startOfDay,
   startOfWeek,
 } from '../dates'
-import { useCalendarRange, useCourses, useDeleteEvent, useToggleEvent } from '../queries'
+import { useCalendarRange, useCourses, useDeleteEvent, useTerms, useToggleEvent } from '../queries'
 import { courseColorStyle } from '../theme'
 import { useToast } from '../toast'
 import type { CalendarEvent, Course } from '../types'
@@ -43,13 +43,14 @@ export default function Calendar() {
   const end = addDays(start, days)
 
   const courses = useCourses()
+  const terms = useTerms()
   const { events, tasks } = useCalendarRange(start, end)
   const items = useMemo(
     () =>
-      buildItems(start, end, courses.data ?? [], tasks.data ?? [], events.data ?? []).filter((i) => shown[i.kind]),
+      buildItems(start, end, courses.data ?? [], tasks.data ?? [], events.data ?? [], terms.data ?? []).filter((i) => shown[i.kind]),
     // start/end are derived from anchor + view
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [anchor, view, courses.data, tasks.data, events.data, shown],
+    [anchor, view, courses.data, tasks.data, events.data, terms.data, shown],
   )
   const loading = courses.isPending || events.isPending || tasks.isPending
   const failed = courses.isError || events.isError || tasks.isError

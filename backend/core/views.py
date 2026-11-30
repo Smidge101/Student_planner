@@ -1,4 +1,5 @@
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
+from django.db import transaction
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
@@ -9,6 +10,10 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .serializers import (
+    ChangeEmailSerializer,
+    ChangePasswordSerializer,
+    DeleteAccountSerializer,
+    FullNameSerializer,
     LoginSerializer,
     ProfileUpdateSerializer,
     SignupSerializer,
@@ -92,11 +97,57 @@ def logout_view(request):
 
 @api_view(['GET', 'PATCH'])
 def me(request):
-    """GET: who is logged in. PATCH: change display name or theme."""
+    """GET: who is logged in. PATCH: name, theme, time zone and notification settings."""
     if request.method == 'PATCH':
-        serializer = ProfileUpdateSerializer(
-            request.user.profile, data=request.data, partial=True
-        )
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
+        data = dict(request.data)
+        name = None
+        if 'full_name' in data:
+            name = FullNameSerializer(data={'full_name': data.pop('full_name')})
+            name.is_valid(raise_exception=True)
+        profile = ProfileUpdateSerializer(request.user.profile, data=data, partial=True)
+        profile.is_valid(raise_exception=True)
+        with transaction.atomic():
+            profile.save()
+            if name:
+                request.user.full_name = name.validated_data['full_name']
+                request.user.save(update_fields=['full_name'])
     return Response(me_payload(request.user))
+
+
+class SensitiveAccountView(APIView):
+    """Password, email and account deletion: rate limited like login,
+    because each one checks the current password."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth'
+
+
+class ChangePasswordView(SensitiveAccountView):
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data['new_password'])
+        request.user.save(update_fields=['password'])
+        # Keeps this browser logged in; other sessions are signed out.
+        update_session_auth_hash(request, request.user)
+        return Response({'detail': 'Password changed.'})
+
+
+class ChangeEmailView(SensitiveAccountView):
+    def post(self, request):
+        serializer = ChangeEmailSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        request.user.email = serializer.validated_data['email']
+        request.user.save(update_fields=['email'])
+        return Response(me_payload(request.user))
+
+
+class DeleteAccountView(SensitiveAccountView):
+    def post(self, request):
+        serializer = DeleteAccountSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+        logout(request)
+        # Classes, tasks, events, XP, sessions and badges all cascade.
+        user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

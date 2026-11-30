@@ -160,6 +160,8 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         # Login and signup attempts per client IP.
         'auth': '10/min',
+        # Help page bug reports per user.
+        'reports': '5/hour',
     },
 }
 

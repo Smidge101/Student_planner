@@ -7,17 +7,20 @@ import { api } from './api'
 import type {
   AchievementStatus,
   Assignment,
+  BugReport,
   CalendarEvent,
   Course,
   Meeting,
   PastelColor,
   PomodoroSession,
   ProgressSummary,
+  ReportKind,
   TaskKind,
+  Term,
 } from './types'
 
 export function refreshAfterChange(queryClient: QueryClient, deletedCourseId?: number) {
-  for (const key of ['courses', 'assignments', 'events', 'dashboard', 'me', 'achievements-unseen', 'achievements', 'progress', 'pomodoro']) {
+  for (const key of ['courses', 'assignments', 'events', 'dashboard', 'me', 'achievements-unseen', 'achievements', 'progress', 'pomodoro', 'terms']) {
     queryClient.invalidateQueries({
       queryKey: [key],
       // Don't refetch a class that was just deleted (it would 404).
@@ -49,6 +52,7 @@ export interface CourseInput {
   name: string
   color: PastelColor
   meetings: Meeting[]
+  term: number | null
 }
 
 export function useSaveCourse() {
@@ -208,5 +212,43 @@ export function useStopPomodoro() {
   return useMutation({
     mutationFn: (id: number) => api<{ session: PomodoroSession }>(`/pomodoro/${id}/stop/`, 'POST'),
     onSuccess: () => refreshAfterChange(queryClient),
+  })
+}
+
+// ---------- Semesters ----------
+
+export function useTerms() {
+  return useQuery({ queryKey: ['terms'], queryFn: () => api<Term[]>('/terms/') })
+}
+
+export function useSaveTerm() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id?: number; data: Omit<Term, 'id'> }) =>
+      id ? api<Term>(`/terms/${id}/`, 'PATCH', data) : api<Term>('/terms/', 'POST', data),
+    onSuccess: () => refreshAfterChange(queryClient),
+  })
+}
+
+export function useDeleteTerm() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api<void>(`/terms/${id}/`, 'DELETE'),
+    onSuccess: () => refreshAfterChange(queryClient),
+  })
+}
+
+// ---------- Help page reports ----------
+
+export function useMyReports() {
+  return useQuery({ queryKey: ['reports'], queryFn: () => api<BugReport[]>('/reports/') })
+}
+
+export function useSendReport() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: { kind: ReportKind; message: string; page: string }) =>
+      api<BugReport>('/reports/', 'POST', data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['reports'] }),
   })
 }

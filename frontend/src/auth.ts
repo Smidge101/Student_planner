@@ -63,11 +63,14 @@ export function useLogout() {
   })
 }
 
+export type ProfileUpdate = Partial<
+  Pick<Me['profile'], 'theme_mode' | 'accent_color' | 'timezone' | 'email_reminders' | 'reminder_hours_before'>
+> & { display_name?: string; full_name?: string }
+
 export function useUpdateProfile() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (data: Partial<Pick<Me['profile'], 'theme_mode' | 'accent_color' | 'timezone'>> & { display_name?: string }) =>
-      api<Me>('/auth/me/', 'PATCH', data),
+    mutationFn: (data: ProfileUpdate) => api<Me>('/auth/me/', 'PATCH', data),
     onSuccess: (me) => queryClient.setQueryData(ME_KEY, me),
   })
 }
@@ -75,4 +78,30 @@ export function useUpdateProfile() {
 /** The browser's IANA time zone, e.g. "America/New_York". */
 export function browserTimeZone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (data: { current_password: string; new_password: string; new_password_confirm: string }) =>
+      api<{ detail: string }>('/auth/change-password/', 'POST', data),
+  })
+}
+
+export function useChangeEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: { email: string; current_password: string }) => api<Me>('/auth/change-email/', 'POST', data),
+    onSuccess: (me) => queryClient.setQueryData(ME_KEY, me),
+  })
+}
+
+export function useDeleteAccount() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: { current_password: string }) => api<void>('/auth/delete-account/', 'POST', data),
+    onSuccess: () => {
+      queryClient.clear()
+      queryClient.setQueryData(ME_KEY, null)
+    },
+  })
 }

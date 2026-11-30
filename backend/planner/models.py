@@ -87,8 +87,9 @@ class Course(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='courses'
     )
+    # Deleting a semester keeps its classes; they just stop belonging to one.
     term = models.ForeignKey(
-        Term, on_delete=models.CASCADE, related_name='courses', null=True, blank=True
+        Term, on_delete=models.SET_NULL, related_name='courses', null=True, blank=True
     )
     name = models.CharField(max_length=100)
     color = models.CharField(max_length=20, choices=PASTEL_COLORS)
@@ -309,3 +310,29 @@ class Activity(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=['user', 'kind', 'created_at'])]
+
+
+class BugReport(models.Model):
+    """Sent from the Help page to the site owner. Visible in the admin, since
+    the student is writing to the owner on purpose."""
+
+    class Kind(models.TextChoices):
+        BUG = 'bug', 'Something is broken'
+        QUESTION = 'question', 'Question'
+        IDEA = 'idea', 'Idea'
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='bug_reports',
+    )
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.BUG)
+    message = models.TextField(max_length=4000)
+    page = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.get_kind_display()}: {self.message[:60]}'

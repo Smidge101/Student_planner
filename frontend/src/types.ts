@@ -151,3 +151,20 @@ export interface PomodoroSession {
   block_xp: number
   bonus_xp: number
 }
+
+export interface Term {
+  id: number
+  name: string
+  start_date: string // "2026-08-24"
+  end_date: string
+}
+
+export type ReportKind = 'bug' | 'question' | 'idea'
+
+export interface BugReport {
+  id: number
+  kind: ReportKind
+  message: string
+  page: string
+  created_at: string
+}

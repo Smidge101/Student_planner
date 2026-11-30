@@ -13,6 +13,7 @@ import {
   useCourse,
   useCourses,
   useDeleteAssignment,
+  useTerms,
   useToggleAssignment,
 } from '../queries'
 import { courseColorStyle } from '../theme'
@@ -26,6 +27,7 @@ export default function ClassDetail() {
   const course = useCourse(id)
   const courses = useCourses()
   const tasks = useAssignments(id)
+  const terms = useTerms()
   const [editing, setEditing] = useState(false)
   const [deletingCourse, setDeletingCourse] = useState(false)
   const [editingTask, setEditingTask] = useState<Assignment | null>(null)
@@ -57,6 +59,7 @@ export default function ClassDetail() {
       <header className="card class-header">
         <div>
           <h1>{c.name}</h1>
+          {c.term && <p className="term-tag">{terms.data?.find((t) => t.id === c.term)?.name}</p>}
           <p className="muted">{formatMeetings(c.meetings)}</p>
           {c.meetings.some((m) => m.location) && (
             <p className="muted small">{[...new Set(c.meetings.map((m) => m.location).filter(Boolean))].join(' · ')}</p>

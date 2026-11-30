@@ -60,12 +60,74 @@ class SignupSerializer(serializers.Serializer):
         return user
 
 
+REMINDER_HOURS = [1, 3, 6, 12, 24, 48]
+
+
 class ProfileUpdateSerializer(serializers.ModelSerializer):
     """The profile fields the dashboard and settings can change."""
 
+    reminder_hours_before = serializers.ChoiceField(choices=REMINDER_HOURS, required=False)
+
     class Meta:
         model = Profile
-        fields = ['display_name', 'theme_mode', 'accent_color', 'timezone']
+        fields = [
+            'display_name', 'theme_mode', 'accent_color', 'timezone',
+            'email_reminders', 'reminder_hours_before',
+        ]
+
+    def validate_display_name(self, value):
+        return value.strip()
+
+
+class FullNameSerializer(serializers.Serializer):
+    full_name = serializers.CharField(max_length=150)
+
+    def validate_full_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError('Enter your name.')
+        return value
+
+
+class CurrentPasswordMixin(serializers.Serializer):
+    """Sensitive changes need the current password, so someone at an
+    unlocked laptop can't take over the account."""
+
+    current_password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate_current_password(self, value):
+        if not self.context['request'].user.check_password(value):
+            raise serializers.ValidationError('That password is not right.')
+        return value
+
+
+class ChangePasswordSerializer(CurrentPasswordMixin):
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password_confirm = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate(self, data):
+        if data['new_password'] != data['new_password_confirm']:
+            raise serializers.ValidationError({'new_password_confirm': 'Passwords do not match.'})
+        try:
+            validate_password(data['new_password'], user=self.context['request'].user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'new_password': list(exc.messages)})
+        return data
+
+
+class ChangeEmailSerializer(CurrentPasswordMixin):
+    email = serializers.EmailField()
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        user = self.context['request'].user
+        if User.objects.filter(email__iexact=value).exclude(pk=user.pk).exists():
+            raise serializers.ValidationError('An account with this email already exists.')
+        return value
+
+
+class DeleteAccountSerializer(CurrentPasswordMixin):
+    pass
 
 
 class LoginSerializer(serializers.Serializer):

@@ -575,3 +575,52 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 @media (max-width: 900px) {
   .pomodoro-layout { grid-template-columns: 1fr; }
 }
+
+/* ---------- Settings ---------- */
+.settings-page { max-width: 1000px; }
+.settings-tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 20px; overflow-x: auto; overflow-y: hidden; }
+.settings-tabs button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 0; background: none;
+  font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap;
+}
+.settings-tabs button[aria-selected="true"] { color: var(--accent-text); border-bottom-color: var(--accent); }
+.settings-tabs button:hover { color: var(--text); }
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start; }
+.settings-section { display: grid; gap: 12px; }
+.settings-section .form { margin-top: 0; }
+.settings-section .btn { justify-self: start; }
+.danger-zone { border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); }
+.danger-zone h2 { color: var(--danger); }
+.segmented button svg { vertical-align: -2px; }
+.term-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.term-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
+.term-tag { display: inline-block; font-size: 0.8rem; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: var(--surface); margin-bottom: 4px; }
+.privacy-points { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+/* ---------- Help ---------- */
+.help-page { max-width: 1100px; }
+.help-layout { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; }
+.guide-list { display: grid; gap: 8px; margin-top: 12px; }
+.guide-list details { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.guide-list summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-weight: 800; cursor: pointer; }
+.guide-list summary svg { color: var(--accent-text); }
+.guide-list details[open] summary { border-bottom: 1px solid var(--border); }
+.guide-body { padding: 12px 16px; display: grid; gap: 8px; }
+.sent-reports { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 14px; }
+.sent-reports h3 { font-size: 0.95rem; margin-bottom: 8px; }
+.sent-reports ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.sent-reports p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Privacy page ---------- */
+.privacy-page { max-width: 820px; margin: 0 auto; padding: 20px 16px 48px; }
+.privacy-card { padding: clamp(20px, 4vw, 36px); margin-top: 24px; display: grid; gap: 12px; }
+.privacy-card h1 { font-size: 2rem; }
+.privacy-card h2 { font-size: 1.15rem; margin-top: 12px; }
+.privacy-card ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+@media (max-width: 900px) {
+  .help-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .settings-grid { grid-template-columns: 1fr; }
+}

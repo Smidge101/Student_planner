@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 
 import { ApiError } from '../api'
 import { WEEKDAYS } from '../dates'
-import { useSaveCourse } from '../queries'
+import { useSaveCourse, useTerms } from '../queries'
 import { PALETTE, PALETTE_KEYS } from '../theme'
 import type { Course, Meeting, PastelColor } from '../types'
 
@@ -20,9 +20,11 @@ export default function CourseForm({
   onDone: (saved: Course) => void
 }) {
   const save = useSaveCourse()
+  const terms = useTerms()
   const firstFree = PALETTE_KEYS.find((c) => !takenColors.has(c))
   const [name, setName] = useState(course?.name ?? '')
   const [color, setColor] = useState<PastelColor | undefined>(course?.color ?? firstFree)
+  const [term, setTerm] = useState<number | null>(course?.term ?? null)
   const [meetings, setMeetings] = useState<Meeting[]>(
     course?.meetings.map((m) => ({ ...m, start_time: m.start_time.slice(0, 5), end_time: m.end_time.slice(0, 5) })) ?? [],
   )
@@ -38,7 +40,7 @@ export default function CourseForm({
     event.preventDefault()
     if (!color) return
     save.mutate(
-      { id: course?.id, data: { name, color, meetings } },
+      { id: course?.id, data: { name, color, meetings, term } },
       { onSuccess: (saved) => onDone(saved) },
     )
   }
@@ -52,6 +54,17 @@ export default function CourseForm({
         <input value={name} onChange={(e) => setName(e.target.value)} required data-autofocus maxLength={100} placeholder="e.g. Biology 101" />
         {error?.field('name') && <small className="field-error">{error.field('name')}</small>}
       </label>
+
+      {terms.data && terms.data.length > 0 && (
+        <label className="field">
+          <span>Semester <span className="muted">(optional)</span></span>
+          <select value={term ?? ''} onChange={(e) => setTerm(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">No semester</option>
+            {terms.data.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+          <small className="field-hint">Class times only show on the calendar during the semester.</small>
+        </label>
+      )}
 
       <fieldset className="field">
         <legend>Color</legend>

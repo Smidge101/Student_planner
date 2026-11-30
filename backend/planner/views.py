@@ -6,11 +6,13 @@ from django.utils.dateparse import parse_datetime
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from . import achievements, progress
 from .models import (
     Achievement,
     Assignment,
+    BugReport,
     CalendarEvent,
     ClassMeeting,
     Course,
@@ -21,6 +23,7 @@ from .models import (
 )
 from .serializers import (
     AssignmentSerializer,
+    BugReportSerializer,
     CalendarEventSerializer,
     CourseSerializer,
     PomodoroSessionSerializer,
@@ -216,6 +219,22 @@ class PomodoroViewSet(OwnedViewSet):
             session.save(update_fields=['ended_at', 'stopped_early'])
             achievements.after_pomodoro_stopped(request.user)
         return Response({'session': self.get_serializer(session).data})
+
+
+class BugReportViewSet(OwnedViewSet):
+    """Help page reports. Students can send and see their own; nothing else."""
+
+    serializer_class = BugReportSerializer
+    http_method_names = ['get', 'post']
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'reports'
+
+    def get_queryset(self):
+        return BugReport.objects.filter(user=self.request.user)
+
+    def get_throttles(self):
+        # Only sending is limited; reading your own reports is not.
+        return super().get_throttles() if self.request.method == 'POST' else []
 
 
 @api_view(['GET'])

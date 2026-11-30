@@ -1,7 +1,7 @@
 // Turns classes, tasks and events into one list of calendar items.
 
 import { addDays, atTime, meetingWeekday, sameDay } from './dates'
-import type { Assignment, CalendarEvent, Course, PastelColor } from './types'
+import type { Assignment, CalendarEvent, Course, PastelColor, Term } from './types'
 
 export type ItemKind = 'class' | 'task' | 'event'
 
@@ -29,13 +29,23 @@ export function buildItems(
   courses: Course[],
   tasks: Assignment[],
   events: CalendarEvent[],
+  terms: Term[] = [],
 ): CalendarItem[] {
   const items: CalendarItem[] = []
   const courseById = new Map(courses.map((c) => [c.id, c]))
+  const termById = new Map(terms.map((t) => [t.id, t]))
+  // Classes in a semester only meet between its start and end dates.
+  const inTerm = (course: Course, day: Date) => {
+    const term = course.term ? termById.get(course.term) : undefined
+    if (!term) return true
+    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+    return iso >= term.start_date && iso <= term.end_date
+  }
 
   for (let day = start; day < end; day = addDays(day, 1)) {
     const weekday = meetingWeekday(day)
     for (const course of courses) {
+      if (!inTerm(course, day)) continue
       for (const m of course.meetings) {
         if (m.weekday !== weekday) continue
         items.push({

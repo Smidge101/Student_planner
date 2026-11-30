@@ -2,7 +2,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from . import progress
-from .models import Assignment, CalendarEvent, ClassMeeting, Course, PomodoroSession, Term
+from .models import Assignment, BugReport, CalendarEvent, ClassMeeting, Course, PomodoroSession, Term
 
 
 class OwnedPrimaryKeyField(serializers.PrimaryKeyRelatedField):
@@ -184,3 +184,16 @@ class PomodoroSessionSerializer(serializers.ModelSerializer):
                 'planned_sets': f'That is {hours}h {minutes}m of work. Keep a session to 6 hours or less.'
             })
         return data
+
+
+class BugReportSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BugReport
+        fields = ['id', 'kind', 'message', 'page', 'created_at']
+        read_only_fields = ['created_at']
+
+    def validate_message(self, value):
+        value = value.strip()
+        if len(value) < 10:
+            raise serializers.ValidationError('Tell us a little more (at least 10 characters).')
+        return value

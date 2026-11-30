@@ -49,7 +49,9 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="landing-footer muted">© {new Date().getFullYear()} StudyWebPlanner</footer>
+      <footer className="landing-footer muted">
+        © {new Date().getFullYear()} StudyWebPlanner · <Link to="/privacy">Privacy</Link>
+      </footer>
     </div>
   )
 }

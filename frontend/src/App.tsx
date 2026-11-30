@@ -11,7 +11,9 @@ import Dashboard from './pages/Dashboard'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
-import Placeholder from './pages/Placeholder'
+import Help from './pages/Help'
+import Privacy from './pages/Privacy'
+import Settings from './pages/Settings'
 import Signup from './pages/Signup'
 
 export default function App() {
@@ -28,10 +30,11 @@ export default function App() {
         <Route path="/classes/:id" element={<ClassDetail />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/pomodoro" element={<Pomodoro />} />
-        <Route path="/settings" element={<Placeholder title="Settings" phase="Settings and customization" />} />
-        <Route path="/help" element={<Placeholder title="Help" phase="Help page and bug reports" />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/help" element={<Help />} />
       </Route>
 
+      <Route path="/privacy" element={<Privacy />} />
       <Route path="/home" element={<Navigate to="/dashboard" replace />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
