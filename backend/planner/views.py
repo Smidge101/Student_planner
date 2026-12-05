@@ -1,10 +1,13 @@
+import hmac
 from datetime import timedelta, timezone as dt_timezone
 
+from django.conf import settings
 from django.db.models import Count, F, Prefetch, Q, Sum
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import serializers, status, viewsets
-from rest_framework.decorators import action, api_view
+from rest_framework.decorators import action, api_view, authentication_classes, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
@@ -396,3 +399,18 @@ def dashboard(request):
         ],
         'has_courses': user.courses.exists(),
     })
+
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def cron_send_reminders(request):
+    """Called every 15 minutes by a scheduler (GitHub Actions) with
+    `Authorization: Bearer <CRON_SECRET>`. Off unless CRON_SECRET is set."""
+    from .reminders import send_due_reminders
+
+    expected = settings.CRON_SECRET
+    given = request.headers.get('Authorization', '').removeprefix('Bearer ').strip()
+    if not expected or not hmac.compare_digest(given.encode(), expected.encode()):
+        return Response(status=status.HTTP_404_NOT_FOUND)  # don't reveal the URL exists
+    return Response({'sent': send_due_reminders()})

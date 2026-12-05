@@ -13,6 +13,7 @@ router.register('reports', views.BugReportViewSet, basename='report')
 
 urlpatterns = [
     path('dashboard/', views.dashboard, name='dashboard'),
+    path('cron/send-reminders/', views.cron_send_reminders, name='cron-send-reminders'),
     path('achievements/', views.achievement_list, name='achievements'),
     path('achievements/unseen/', views.unseen_achievements, name='achievements-unseen'),
     path('progress/', views.progress_summary, name='progress'),

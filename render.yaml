@@ -1,0 +1,65 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo.
+# Render creates the database and the web app from this file and asks you
+# for every value marked `sync: false`. See DEPLOY.md for what to enter.
+
+databases:
+  - name: studywebplanner-db
+    plan: free            # free databases expire after 30 days; upgrade before then
+    databaseName: studywebplanner
+    user: studywebplanner
+
+services:
+  - type: web
+    name: studywebplanner
+    runtime: python
+    plan: free            # sleeps after 15 idle minutes; the reminder schedule keeps it awake
+    buildCommand: bash build.sh
+    startCommand: cd backend && python -m gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: studywebplanner-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: PYTHON_VERSION
+        value: "3.13.7"
+      - key: NODE_VERSION
+        value: "22.14.0"
+      - key: CRON_SECRET
+        generateValue: true
+      # Your admin account (created on the first deploy; the password is never changed later)
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+      # Email through Resend. Port 2587 because Render's free plan blocks 25/465/587.
+      - key: EMAIL_HOST
+        value: smtp.resend.com
+      - key: EMAIL_PORT
+        value: "2587"
+      - key: EMAIL_HOST_USER
+        value: resend
+      - key: EMAIL_HOST_PASSWORD
+        sync: false       # your Resend API key
+      - key: DEFAULT_FROM_EMAIL
+        sync: false       # e.g. StudyWebPlanner <onboarding@resend.dev> until you add a domain
+      - key: REPORTS_EMAIL
+        sync: false       # where Help-page reports go; leave empty to only use the admin
+
+  # Paid alternative to the free GitHub Actions schedule (about $1+/month):
+  # uncomment to have Render send reminders itself, then disable
+  # .github/workflows/reminders.yml.
+  #
+  # - type: cron
+  #   name: studywebplanner-reminders
+  #   runtime: python
+  #   schedule: "*/15 * * * *"
+  #   buildCommand: pip install -r requirements.txt
+  #   startCommand: cd backend && python manage.py send_reminders
+  #   envVars:            # repeat the web service's DATABASE_URL, DJANGO_SECRET_KEY,
+  #                       # PYTHON_VERSION and EMAIL_* / DEFAULT_FROM_EMAIL entries here
