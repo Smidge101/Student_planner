@@ -10,27 +10,51 @@ from collections import defaultdict
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
-from .models import Assignment, CalendarEvent, EventReminderLog, ReminderLog
+from .models import NO_REMINDER, Assignment, CalendarEvent, EventReminderLog, ReminderLog
 
 logger = logging.getLogger(__name__)
 
-# Longest settings (48 h for tasks, 24 h for events): nothing later needs a reminder yet.
+# Longest choices (48 h for tasks, 24 h for events): nothing later needs a reminder yet.
 MAX_TASK_LEAD = timedelta(hours=48)
 MAX_EVENT_LEAD = timedelta(hours=24)
 
 
+def task_lead(task):
+    """The task's own choice, or the user's default. None = no reminder."""
+    if task.reminder_hours == NO_REMINDER:
+        return None
+    if task.reminder_hours is not None:
+        return timedelta(hours=task.reminder_hours)
+    profile = task.user.profile
+    return timedelta(hours=profile.reminder_hours_before) if profile.email_reminders else None
+
+
+def event_lead(event):
+    """The event's own choice, or the user's default. None = no reminder."""
+    if event.reminder_minutes == NO_REMINDER:
+        return None
+    if event.reminder_minutes is not None:
+        return timedelta(minutes=event.reminder_minutes)
+    profile = event.user.profile
+    return timedelta(minutes=profile.event_reminder_minutes_before) if profile.event_reminders else None
+
+
 def due_tasks(now):
-    """{user: [assignments]} inside each user's "N hours before" window, not yet reminded."""
+    """{user: [assignments]} inside their reminder window, not yet reminded.
+
+    A task's own "Remind me" choice wins; tasks left on "use my default"
+    follow Settings, including its on/off switch.
+    """
     candidates = (
         Assignment.objects.filter(
+            Q(reminder_hours__gt=0) | Q(reminder_hours__isnull=True, user__profile__email_reminders=True),
             completed_at__isnull=True,
             due_at__gt=now,
             due_at__lte=now + MAX_TASK_LEAD,
             user__is_active=True,
-            user__profile__email_reminders=True,
             user__profile__email_verified=True,
         )
         .exclude(reminders__due_at=F('due_at'))  # already reminded for this due date
@@ -39,20 +63,22 @@ def due_tasks(now):
     )
     by_user = defaultdict(list)
     for a in candidates:
-        if a.due_at <= now + timedelta(hours=a.user.profile.reminder_hours_before):
+        lead = task_lead(a)
+        if lead is not None and a.due_at <= now + lead:
             by_user[a.user].append(a)
     return by_user
 
 
 def upcoming_events(now):
-    """{user: [events]} starting inside each user's "N minutes before" window, not yet reminded."""
+    """{user: [events]} starting inside their reminder window, not yet reminded.
+    Same rule as tasks: the event's own choice wins over the default."""
     candidates = (
         CalendarEvent.objects.filter(
+            Q(reminder_minutes__gt=0) | Q(reminder_minutes__isnull=True, user__profile__event_reminders=True),
             completed_at__isnull=True,
             start_at__gt=now,
             start_at__lte=now + MAX_EVENT_LEAD,
             user__is_active=True,
-            user__profile__event_reminders=True,
             user__profile__email_verified=True,
         )
         .exclude(reminders__start_at=F('start_at'))  # already reminded for this start time
@@ -61,7 +87,8 @@ def upcoming_events(now):
     )
     by_user = defaultdict(list)
     for e in candidates:
-        if e.start_at <= now + timedelta(minutes=e.user.profile.event_reminder_minutes_before):
+        lead = event_lead(e)
+        if lead is not None and e.start_at <= now + lead:
             by_user[e.user].append(e)
     return by_user
 

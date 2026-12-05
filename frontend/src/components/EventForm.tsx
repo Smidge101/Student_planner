@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 
 import { ApiError } from '../api'
 import { toLocalInput } from '../dates'
+import { useMe } from '../auth'
 import { useCourses, useSaveEvent } from '../queries'
+import { EVENT_REMINDER_MINUTES, fromSelect, minutesLabel, toSelect } from '../reminders'
 import type { CalendarEvent } from '../types'
 
 /** Add or edit a calendar event. New events default to `day` at 4–5 PM. */
@@ -17,6 +19,7 @@ export default function EventForm({
 }) {
   const save = useSaveEvent()
   const courses = useCourses()
+  const { data: me } = useMe()
   const base = day ?? new Date()
   const [title, setTitle] = useState(event?.title ?? '')
   const [start, setStart] = useState(
@@ -28,6 +31,7 @@ export default function EventForm({
   const [location, setLocation] = useState(event?.location ?? '')
   const [course, setCourse] = useState<number | null>(event?.course ?? null)
   const [description, setDescription] = useState(event?.description ?? '')
+  const [reminder, setReminder] = useState(toSelect(event?.reminder_minutes))
 
   const error = save.error instanceof ApiError ? save.error : null
   const endBeforeStart = start !== '' && end !== '' && new Date(end) < new Date(start)
@@ -52,6 +56,7 @@ export default function EventForm({
           location,
           description,
           course,
+          reminder_minutes: fromSelect(reminder),
           start_at: new Date(start).toISOString(),
           end_at: new Date(end).toISOString(),
         },
@@ -90,6 +95,14 @@ export default function EventForm({
         <select value={course ?? ''} onChange={(e) => setCourse(e.target.value ? Number(e.target.value) : null)}>
           <option value="">None</option>
           {courses.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>
+      <label className="field">
+        <span>Remind me</span>
+        <select value={reminder} onChange={(e) => setReminder(e.target.value)}>
+          <option value="">{me?.profile.event_reminders ? `Use my default (${minutesLabel(me.profile.event_reminder_minutes_before)} before)` : 'Use my default (off)'}</option>
+          <option value="0">No reminder</option>
+          {EVENT_REMINDER_MINUTES.map((m) => <option key={m} value={m}>{minutesLabel(m)} before</option>)}
         </select>
       </label>
       <label className="field event-wide">

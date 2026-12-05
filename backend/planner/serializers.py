@@ -2,7 +2,18 @@ from django.db import transaction
 from rest_framework import serializers
 
 from . import progress
-from .models import Assignment, BugReport, CalendarEvent, ClassMeeting, Course, PomodoroSession, Term
+from .models import (
+    EVENT_REMINDER_MINUTES,
+    NO_REMINDER,
+    TASK_REMINDER_HOURS,
+    Assignment,
+    BugReport,
+    CalendarEvent,
+    ClassMeeting,
+    Course,
+    PomodoroSession,
+    Term,
+)
 
 
 class OwnedPrimaryKeyField(serializers.PrimaryKeyRelatedField):
@@ -93,15 +104,34 @@ class CourseSerializer(serializers.ModelSerializer):
         return course
 
 
-class AssignmentSerializer(serializers.ModelSerializer):
+class ReminderChoiceMixin:
+    """Changing when to be reminded about something that was already
+    reminded about allows a fresh reminder at the new time."""
+
+    reminder_field = ''
+
+    def update(self, instance, data):
+        changed = self.reminder_field in data and data[self.reminder_field] != getattr(instance, self.reminder_field)
+        instance = super().update(instance, data)
+        if changed:
+            instance.reminders.all().delete()
+        return instance
+
+
+class AssignmentSerializer(ReminderChoiceMixin, serializers.ModelSerializer):
     course = OwnedPrimaryKeyField(queryset=Course.objects.all(), allow_null=True, required=False)
     xp = serializers.SerializerMethodField()
+    # null = use my default from Settings, 0 = no reminder.
+    reminder_hours = serializers.ChoiceField(
+        choices=[NO_REMINDER, *TASK_REMINDER_HOURS], allow_null=True, required=False,
+    )
+    reminder_field = 'reminder_hours'
 
     class Meta:
         model = Assignment
         fields = [
             'id', 'course', 'title', 'description', 'kind', 'due_at',
-            'completed_at', 'xp', 'created_at',
+            'completed_at', 'xp', 'created_at', 'reminder_hours',
         ]
         read_only_fields = ['completed_at', 'created_at']
 
@@ -122,15 +152,20 @@ class AssignmentSerializer(serializers.ModelSerializer):
         return value
 
 
-class CalendarEventSerializer(serializers.ModelSerializer):
+class CalendarEventSerializer(ReminderChoiceMixin, serializers.ModelSerializer):
     course = OwnedPrimaryKeyField(queryset=Course.objects.all(), allow_null=True, required=False)
     xp = serializers.SerializerMethodField()
+    # null = use my default from Settings, 0 = no reminder.
+    reminder_minutes = serializers.ChoiceField(
+        choices=[NO_REMINDER, *EVENT_REMINDER_MINUTES], allow_null=True, required=False,
+    )
+    reminder_field = 'reminder_minutes'
 
     class Meta:
         model = CalendarEvent
         fields = [
             'id', 'course', 'title', 'description', 'location', 'start_at', 'end_at',
-            'completed_at', 'xp', 'created_at',
+            'completed_at', 'xp', 'created_at', 'reminder_minutes',
         ]
         read_only_fields = ['completed_at', 'created_at']
 

@@ -85,6 +85,7 @@ export interface AssignmentInput {
   kind: TaskKind
   due_at: string
   course: number | null
+  reminder_hours: number | null
 }
 
 export function useSaveAssignment() {
@@ -142,6 +143,7 @@ export interface EventInput {
   start_at: string
   end_at: string
   course: number | null
+  reminder_minutes: number | null
 }
 
 export function useSaveEvent() {

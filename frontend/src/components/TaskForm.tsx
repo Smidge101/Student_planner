@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 
 import { ApiError } from '../api'
+import { useMe } from '../auth'
 import { defaultDue, toLocalInput } from '../dates'
 import { useSaveAssignment } from '../queries'
+import { TASK_REMINDER_HOURS, fromSelect, hoursLabel, toSelect } from '../reminders'
 import type { Assignment, TaskKind } from '../types'
 
 const KIND_LABELS: Record<TaskKind, string> = {
@@ -22,10 +24,12 @@ export default function TaskForm({
   onDone?: (saved: Assignment) => void
 }) {
   const save = useSaveAssignment()
+  const { data: me } = useMe()
   const [title, setTitle] = useState(task?.title ?? '')
   const [kind, setKind] = useState<TaskKind>(task?.kind ?? 'homework')
   const [due, setDue] = useState(task ? toLocalInput(new Date(task.due_at)) : defaultDue())
   const [description, setDescription] = useState(task?.description ?? '')
+  const [reminder, setReminder] = useState(toSelect(task?.reminder_hours))
   const error = save.error instanceof ApiError ? save.error : null
   const idPrefix = task ? `task-${task.id}` : 'new-task'
 
@@ -39,6 +43,7 @@ export default function TaskForm({
           kind,
           description,
           course: courseId,
+          reminder_hours: fromSelect(reminder),
           due_at: new Date(due).toISOString(), // local time -> UTC
         },
       },
@@ -75,6 +80,14 @@ export default function TaskForm({
         <span>Due</span>
         <input id={`${idPrefix}-due`} type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} required />
         {error?.field('due_at') && <small className="field-error">{error.field('due_at')}</small>}
+      </label>
+      <label className="field" htmlFor={`${idPrefix}-reminder`}>
+        <span>Remind me</span>
+        <select id={`${idPrefix}-reminder`} value={reminder} onChange={(e) => setReminder(e.target.value)}>
+          <option value="">{me?.profile.email_reminders ? `My default (${hoursLabel(me.profile.reminder_hours_before)} before)` : 'My default (off)'}</option>
+          <option value="0">No reminder</option>
+          {TASK_REMINDER_HOURS.map((h) => <option key={h} value={h}>{hoursLabel(h)} before</option>)}
+        </select>
       </label>
       <label className="field task-notes" htmlFor={`${idPrefix}-notes`}>
         <span>Notes <span className="muted">(optional)</span></span>

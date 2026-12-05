@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from planner import progress
-from planner.models import Profile, validate_timezone
+from planner.models import EVENT_REMINDER_MINUTES, TASK_REMINDER_HOURS, Profile, validate_timezone
 
 User = get_user_model()
 
@@ -60,14 +60,12 @@ class SignupSerializer(serializers.Serializer):
         return user
 
 
-REMINDER_HOURS = [1, 3, 6, 12, 24, 48]
-EVENT_REMINDER_MINUTES = [15, 30, 60, 120, 1440]
 
 
 class ProfileUpdateSerializer(serializers.ModelSerializer):
     """The profile fields the dashboard and settings can change."""
 
-    reminder_hours_before = serializers.ChoiceField(choices=REMINDER_HOURS, required=False)
+    reminder_hours_before = serializers.ChoiceField(choices=TASK_REMINDER_HOURS, required=False)
     event_reminder_minutes_before = serializers.ChoiceField(choices=EVENT_REMINDER_MINUTES, required=False)
 
     class Meta:

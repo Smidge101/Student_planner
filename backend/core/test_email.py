@@ -284,3 +284,77 @@ class TaskHelper:
     @staticmethod
     def task(user, hours, title='Essay'):
         return Assignment.objects.create(user=user, title=title, due_at=timezone.now() + timedelta(hours=hours))
+
+
+class PerItemReminderTests(EmailTest):
+    def event(self, user, minutes, **extra):
+        start = timezone.now() + timedelta(minutes=minutes)
+        return CalendarEvent.objects.create(user=user, title=extra.pop('title', 'Event'), start_at=start,
+                                            end_at=start + timedelta(hours=1), **extra)
+
+    def task(self, user, hours, **extra):
+        return Assignment.objects.create(user=user, title=extra.pop('title', 'Task'),
+                                         due_at=timezone.now() + timedelta(hours=hours), **extra)
+
+    def test_event_own_choice_overrides_default(self):
+        user = self.make_user(event_reminder_minutes_before=15)  # default: 15 min
+        self.event(user, minutes=100, title='Doctor', reminder_minutes=120)  # inside its own 2 h
+        self.event(user, minutes=100, title='Uses default')  # outside the 15 min default
+        send_due_reminders()
+        self.assertIn('Doctor', mail.outbox[0].body)
+        self.assertNotIn('Uses default', mail.outbox[0].body)
+
+    def test_no_reminder_choice(self):
+        user = self.make_user()
+        self.event(user, minutes=10, reminder_minutes=0)
+        self.task(user, hours=1, reminder_hours=0)
+        self.assertEqual(send_due_reminders(), 0)
+
+    def test_own_choice_works_even_with_default_switched_off(self):
+        user = self.make_user(event_reminders=False, email_reminders=False)
+        self.event(user, minutes=10, title='Explicit event', reminder_minutes=15)
+        self.task(user, hours=30, title='Explicit exam', reminder_hours=48)
+        self.event(user, minutes=10, title='Default event')
+        send_due_reminders()
+        body = mail.outbox[0].body
+        self.assertIn('Explicit event', body)
+        self.assertIn('Explicit exam', body)
+        self.assertNotIn('Default event', body)
+
+    def test_task_own_choice(self):
+        user = self.make_user(reminder_hours_before=1)
+        self.task(user, hours=40, title='Exam', reminder_hours=48)
+        self.task(user, hours=40, title='Homework')
+        send_due_reminders()
+        self.assertIn('Exam', mail.outbox[0].body)
+        self.assertNotIn('Homework', mail.outbox[0].body)
+
+    def test_api_choices_and_validation(self):
+        user = self.make_user()
+        self.client.force_login(user)
+        start = timezone.now() + timedelta(days=1)
+        created = self.post('/api/events/', {
+            'title': 'Club', 'start_at': start.isoformat(), 'end_at': (start + timedelta(hours=1)).isoformat(),
+            'reminder_minutes': 30,
+        }).json()
+        self.assertEqual(created['reminder_minutes'], 30)
+        bad = self.post('/api/events/', {
+            'title': 'Club', 'start_at': start.isoformat(), 'end_at': start.isoformat(), 'reminder_minutes': 45,
+        })
+        self.assertEqual(bad.status_code, 400)
+        task = self.post('/api/assignments/', {'title': 'Exam', 'due_at': start.isoformat(), 'reminder_hours': 0}).json()
+        self.assertEqual(task['reminder_hours'], 0)
+        default = self.post('/api/assignments/', {'title': 'HW', 'due_at': start.isoformat()}).json()
+        self.assertIsNone(default['reminder_hours'])
+
+    def test_changing_reminder_allows_a_fresh_one(self):
+        user = self.make_user()
+        event = self.event(user, minutes=30, reminder_minutes=60)
+        send_due_reminders()
+        self.client.force_login(user)
+        self.client.patch(f'/api/events/{event.pk}/', {'reminder_minutes': 120}, content_type=JSON)
+        self.assertEqual(EventReminderLog.objects.count(), 0)
+        self.assertEqual(send_due_reminders(), 1)
+        # Editing something else keeps the "already sent" record.
+        self.client.patch(f'/api/events/{event.pk}/', {'title': 'Renamed'}, content_type=JSON)
+        self.assertEqual(send_due_reminders(), 0)

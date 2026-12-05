@@ -102,6 +102,7 @@ export interface Assignment {
   completed_at: string | null
   xp: number
   created_at: string
+  reminder_hours: number | null // null = my default, 0 = none
 }
 
 export interface NewAchievement {
@@ -121,6 +122,7 @@ export interface CalendarEvent {
   completed_at: string | null
   xp: number
   created_at: string
+  reminder_minutes: number | null // null = my default, 0 = none
 }
 
 export interface AchievementStatus {

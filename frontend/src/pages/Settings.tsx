@@ -13,6 +13,7 @@ import {
 } from '../auth'
 import Modal, { ConfirmDialog } from '../components/Modal'
 import { useDeleteTerm, useSaveTerm, useTerms } from '../queries'
+import { EVENT_REMINDER_MINUTES, TASK_REMINDER_HOURS, hoursLabel, minutesLabel } from '../reminders'
 import { PALETTE, PALETTE_KEYS } from '../theme'
 import { useToast } from '../toast'
 import type { Me, Term } from '../types'
@@ -26,15 +27,6 @@ const TABS = [
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
-const REMINDER_HOURS = [1, 3, 6, 12, 24, 48]
-const EVENT_REMINDER_MINUTES = [15, 30, 60, 120, 1440]
-
-function minutesLabel(m: number) {
-  if (m < 60) return `${m} minutes`
-  if (m === 60) return '1 hour'
-  if (m < 1440) return `${m / 60} hours`
-  return '1 day'
-}
 
 export default function Settings() {
   const { data: me } = useMe()
@@ -352,17 +344,16 @@ function NotificationsTab({ me }: { me: Me }) {
           <span>Email me before tasks are due</span>
         </label>
         <label className="field">
-          <span>Remind me</span>
+          <span>Remind me by default</span>
           <select
             value={me.profile.reminder_hours_before}
             disabled={!me.profile.email_reminders}
             onChange={(e) => save({ reminder_hours_before: Number(e.target.value) })}
           >
-            {REMINDER_HOURS.map((h) => (
-              <option key={h} value={h}>{h === 1 ? '1 hour' : h < 24 ? `${h} hours` : h === 24 ? '1 day' : '2 days'} before</option>
-            ))}
+            {TASK_REMINDER_HOURS.map((h) => <option key={h} value={h}>{hoursLabel(h)} before</option>)}
           </select>
         </label>
+        <p className="muted small">You can pick a different time for any single task when you add or edit it, like 2 days before an exam.</p>
       </Section>
       <Section title="Event reminders">
         <label className="check">
@@ -370,7 +361,7 @@ function NotificationsTab({ me }: { me: Me }) {
           <span>Email me before calendar events start</span>
         </label>
         <label className="field">
-          <span>Remind me</span>
+          <span>Remind me by default</span>
           <select
             value={me.profile.event_reminder_minutes_before}
             disabled={!me.profile.event_reminders}
@@ -379,7 +370,7 @@ function NotificationsTab({ me }: { me: Me }) {
             {EVENT_REMINDER_MINUTES.map((m) => <option key={m} value={m}>{minutesLabel(m)} before</option>)}
           </select>
         </label>
-        <p className="muted small">For events you add to your calendar, like study sessions or club meetings.</p>
+        <p className="muted small">For events you add to your calendar, like study sessions or club meetings. You can pick a different time for any single event when you add or edit it.</p>
       </Section>
       <Section title="Where reminders go">
         <p className="muted small">

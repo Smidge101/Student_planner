@@ -26,6 +26,13 @@ PASTEL_COLORS = [
 ]
 
 
+# Reminder choices, shared by Settings (defaults) and each task/event.
+TASK_REMINDER_HOURS = [1, 3, 6, 12, 24, 48]
+EVENT_REMINDER_MINUTES = [15, 30, 60, 120, 1440]
+# Stored on a task or event to mean "don't remind me about this one".
+NO_REMINDER = 0
+
+
 def validate_timezone(value):
     if value not in available_timezones():
         raise ValidationError(f'{value} is not a valid time zone.')
@@ -165,6 +172,9 @@ class Assignment(models.Model):
     due_at = models.DateTimeField()
     completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Hours before the due date to email. Empty = the user's default from
+    # Settings; 0 = no reminder for this task.
+    reminder_hours = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ['due_at']
@@ -194,6 +204,9 @@ class CalendarEvent(models.Model):
     end_at = models.DateTimeField()
     completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Minutes before the start to email. Empty = the user's default from
+    # Settings; 0 = no reminder for this event.
+    reminder_minutes = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ['start_at']
