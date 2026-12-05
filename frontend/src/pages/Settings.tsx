@@ -27,6 +27,14 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id']
 
 const REMINDER_HOURS = [1, 3, 6, 12, 24, 48]
+const EVENT_REMINDER_MINUTES = [15, 30, 60, 120, 1440]
+
+function minutesLabel(m: number) {
+  if (m < 60) return `${m} minutes`
+  if (m === 60) return '1 hour'
+  if (m < 1440) return `${m / 60} hours`
+  return '1 day'
+}
 
 export default function Settings() {
   const { data: me } = useMe()
@@ -355,9 +363,29 @@ function NotificationsTab({ me }: { me: Me }) {
             ))}
           </select>
         </label>
+      </Section>
+      <Section title="Event reminders">
+        <label className="check">
+          <input type="checkbox" checked={me.profile.event_reminders} onChange={(e) => save({ event_reminders: e.target.checked })} />
+          <span>Email me before calendar events start</span>
+        </label>
+        <label className="field">
+          <span>Remind me</span>
+          <select
+            value={me.profile.event_reminder_minutes_before}
+            disabled={!me.profile.event_reminders}
+            onChange={(e) => save({ event_reminder_minutes_before: Number(e.target.value) })}
+          >
+            {EVENT_REMINDER_MINUTES.map((m) => <option key={m} value={m}>{minutesLabel(m)} before</option>)}
+          </select>
+        </label>
+        <p className="muted small">For events you add to your calendar, like study sessions or club meetings.</p>
+      </Section>
+      <Section title="Where reminders go">
         <p className="muted small">
           Reminder emails go to <strong>{me.email}</strong>
           {me.profile.email_verified ? '.' : ' once you confirm it (see Settings → Account).'}
+          {' '}Tasks and events that come up at the same time arrive in one email.
         </p>
         <p className="muted small">Times use your time zone: <strong>{me.profile.timezone}</strong>.</p>
       </Section>

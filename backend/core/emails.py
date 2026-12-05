@@ -107,21 +107,47 @@ def send_password_reset(user):
 
 # ---------- Due-date reminders ----------
 
-def send_reminder(user, assignments):
+def _local(dt, tz):
+    """"Sat Dec 5, 2:30 PM" in the student's time zone."""
+    return dt.astimezone(tz).strftime('%a %b %d, %I:%M %p').replace(' 0', ' ')
+
+
+def send_reminder(user, assignments=(), events=()):
+    """One email listing tasks that are due soon and events that start soon."""
     tz = ZoneInfo(user.profile.timezone)
-    lines = [_greeting(user), 'Coming up soon:']
-    for a in assignments:
-        due = a.due_at.astimezone(tz).strftime('%a %b %d, %I:%M %p').replace(' 0', ' ')
-        course = f' ({a.course.name})' if a.course else ''
-        xp = progress.XP_BY_KIND[a.kind]
-        lines.append(f'• {a.title}{course}: {a.get_kind_display().lower()} due {due} (+{xp} XP when you finish it)')
-    lines.append('You can turn these reminders off in Settings.')
-    count = len(assignments)
+    lines = [_greeting(user)]
+    if assignments:
+        lines.append('Due soon:')
+        for a in assignments:
+            course = f' ({a.course.name})' if a.course else ''
+            xp = progress.XP_BY_KIND[a.kind]
+            lines.append(
+                f'• {a.title}{course}: {a.get_kind_display().lower()} due {_local(a.due_at, tz)} '
+                f'(+{xp} XP when you finish it)'
+            )
+    if events:
+        lines.append('Starting soon:')
+        for e in events:
+            where = f' at {e.location}' if e.location else ''
+            course = f' ({e.course.name})' if e.course else ''
+            lines.append(f'• {e.title}{course}: starts {_local(e.start_at, tz)}{where}')
+    lines.append('You can change or turn off these reminders on the Settings page, under Notifications.')
+
+    items = [*assignments, *events]
+    if len(items) == 1:
+        thing = items[0]
+        subject = f'Reminder: {thing.title} ' + ('is due soon' if assignments else 'starts soon')
+    elif not events:
+        subject = f'Reminder: {len(items)} tasks due soon'
+    elif not assignments:
+        subject = f'Reminder: {len(items)} events coming up'
+    else:
+        subject = f'Reminder: {len(assignments)} due soon, {len(events)} coming up'
     _send(
         user.email,
-        f'Reminder: {assignments[0].title} is due soon' if count == 1 else f'Reminder: {count} tasks due soon',
+        subject,
         lines,
-        button=('Open StudyWebPlanner', _link('/dashboard')),
+        button=('Open StudyWebPlanner', _link('/calendar' if not assignments else '/dashboard')),
     )
 
 

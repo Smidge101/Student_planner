@@ -64,7 +64,16 @@ export function useLogout() {
 }
 
 export type ProfileUpdate = Partial<
-  Pick<Me['profile'], 'theme_mode' | 'accent_color' | 'timezone' | 'email_reminders' | 'reminder_hours_before'>
+  Pick<
+    Me['profile'],
+    | 'theme_mode'
+    | 'accent_color'
+    | 'timezone'
+    | 'email_reminders'
+    | 'reminder_hours_before'
+    | 'event_reminders'
+    | 'event_reminder_minutes_before'
+  >
 > & { display_name?: string; full_name?: string }
 
 export function useUpdateProfile() {

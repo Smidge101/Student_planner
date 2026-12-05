@@ -24,6 +24,8 @@ export interface Me {
     accent_color: PastelColor
     email_reminders: boolean
     reminder_hours_before: number
+    event_reminders: boolean
+    event_reminder_minutes_before: number
     email_verified: boolean
   }
   xp: number

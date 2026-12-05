@@ -1,4 +1,9 @@
-"""Due-date reminder emails. Run every ~15 minutes by `manage.py send_reminders`."""
+"""Reminder emails for due tasks and upcoming calendar events.
+
+Run every ~15 minutes (`manage.py send_reminders`, or the protected URL the
+GitHub Actions schedule calls). Each student gets at most one email per run,
+listing every task and event that just entered their reminder window.
+"""
 
 import logging
 from collections import defaultdict
@@ -8,27 +13,22 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
 
-from .models import Assignment, ReminderLog
+from .models import Assignment, CalendarEvent, EventReminderLog, ReminderLog
 
 logger = logging.getLogger(__name__)
 
-# The longest reminder setting (48 h); anything due later can't need one yet.
-MAX_LEAD = timedelta(hours=48)
+# Longest settings (48 h for tasks, 24 h for events): nothing later needs a reminder yet.
+MAX_TASK_LEAD = timedelta(hours=48)
+MAX_EVENT_LEAD = timedelta(hours=24)
 
 
-def due_reminders(now=None):
-    """{user: [assignments]} that should get a reminder right now.
-
-    A task qualifies when it's unfinished, due in the future, within the
-    user's "remind me N hours before" window, the user wants reminders and has
-    a confirmed email, and no reminder went out yet for this due date.
-    """
-    now = now or timezone.now()
+def due_tasks(now):
+    """{user: [assignments]} inside each user's "N hours before" window, not yet reminded."""
     candidates = (
         Assignment.objects.filter(
             completed_at__isnull=True,
             due_at__gt=now,
-            due_at__lte=now + MAX_LEAD,
+            due_at__lte=now + MAX_TASK_LEAD,
             user__is_active=True,
             user__profile__email_reminders=True,
             user__profile__email_verified=True,
@@ -44,20 +44,48 @@ def due_reminders(now=None):
     return by_user
 
 
+def upcoming_events(now):
+    """{user: [events]} starting inside each user's "N minutes before" window, not yet reminded."""
+    candidates = (
+        CalendarEvent.objects.filter(
+            completed_at__isnull=True,
+            start_at__gt=now,
+            start_at__lte=now + MAX_EVENT_LEAD,
+            user__is_active=True,
+            user__profile__event_reminders=True,
+            user__profile__email_verified=True,
+        )
+        .exclude(reminders__start_at=F('start_at'))  # already reminded for this start time
+        .select_related('user__profile', 'course')
+        .order_by('start_at')
+    )
+    by_user = defaultdict(list)
+    for e in candidates:
+        if e.start_at <= now + timedelta(minutes=e.user.profile.event_reminder_minutes_before):
+            by_user[e.user].append(e)
+    return by_user
+
+
 def send_due_reminders(now=None):
-    """Sends one email per user listing their due-soon tasks. Returns how many emails went out."""
+    """Sends one email per user covering their due tasks and upcoming events.
+    Returns how many emails went out."""
     from core.emails import send_reminder  # core imports planner; avoid a cycle
 
+    now = now or timezone.now()
+    tasks = due_tasks(now)
+    events = upcoming_events(now)
     sent = 0
-    for user, assignments in due_reminders(now).items():
+    for user in {*tasks, *events}:
+        user_tasks, user_events = tasks.get(user, []), events.get(user, [])
         try:
             with transaction.atomic():
                 # Log first: if two copies of the job overlap, the unique
-                # constraint stops the second one from emailing again.
-                ReminderLog.objects.bulk_create(
-                    [ReminderLog(assignment=a, due_at=a.due_at) for a in assignments]
+                # constraints stop the second one from emailing again.
+                ReminderLog.objects.bulk_create([ReminderLog(assignment=a, due_at=a.due_at) for a in user_tasks])
+                EventReminderLog.objects.bulk_create(
+                    [EventReminderLog(event=e, start_at=e.start_at) for e in user_events]
                 )
-                send_reminder(user, assignments)
+                send_reminder(user, user_tasks, user_events)
             sent += 1
         except IntegrityError:
             continue  # another run already handled these

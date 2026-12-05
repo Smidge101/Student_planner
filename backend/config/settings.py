@@ -231,6 +231,10 @@ if EMAIL_HOST:
     EMAIL_TIMEOUT = 10
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+    # Windows terminals default to a legacy encoding; printing an email with
+    # "→" or "María" would crash. UTF-8 output makes dev printing safe.
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'StudyWebPlanner <noreply@localhost>')
 
 # Where links in emails point (the React app) and where the admin lives.

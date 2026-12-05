@@ -51,8 +51,12 @@ class Profile(models.Model):
     accent_color = models.CharField(
         max_length=20, choices=PASTEL_COLORS, default='lavender'
     )
+    # Task (due date) reminders.
     email_reminders = models.BooleanField(default=True)
     reminder_hours_before = models.PositiveSmallIntegerField(default=24)
+    # Calendar event reminders; events usually need a shorter heads-up.
+    event_reminders = models.BooleanField(default=True)
+    event_reminder_minutes_before = models.PositiveSmallIntegerField(default=60)
     # Reminders only go to confirmed addresses. Reset when the email changes.
     email_verified = models.BooleanField(default=False)
 
@@ -351,4 +355,17 @@ class ReminderLog(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['assignment', 'due_at'], name='one_reminder_per_due_date'),
+        ]
+
+
+class EventReminderLog(models.Model):
+    """One reminder sent for one event's start time. Moving the event allows a new one."""
+
+    event = models.ForeignKey(CalendarEvent, on_delete=models.CASCADE, related_name='reminders')
+    start_at = models.DateTimeField()
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['event', 'start_at'], name='one_reminder_per_event_start'),
         ]

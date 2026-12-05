@@ -10,7 +10,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from planner.models import Assignment, Course, ReminderLog
+from planner.models import Assignment, CalendarEvent, Course, EventReminderLog, ReminderLog
 from planner.reminders import send_due_reminders
 
 User = get_user_model()
@@ -211,3 +211,76 @@ class ReportEmailTests(EmailTest):
         response = self.post('/api/reports/', {'message': 'Something odd happened'})
         self.assertEqual(response.status_code, 201)
         self.assertEqual(len(mail.outbox), 0)
+
+
+class EventReminderTests(EmailTest):
+    def event(self, user, minutes, title='Study group', **extra):
+        start = timezone.now() + timedelta(minutes=minutes)
+        return CalendarEvent.objects.create(
+            user=user, title=title, start_at=start, end_at=start + timedelta(hours=1), **extra
+        )
+
+    def test_event_reminder_inside_window_once(self):
+        user = self.make_user(event_reminder_minutes_before=60)
+        self.event(user, minutes=45, title='Study group', location='Library')
+        self.event(user, minutes=90, title='Too far')
+        self.assertEqual(send_due_reminders(), 1)
+        body = mail.outbox[0].body
+        self.assertIn('Starting soon:', body)
+        self.assertIn('Study group', body)
+        self.assertIn('at Library', body)
+        self.assertNotIn('Too far', body)
+        self.assertEqual(mail.outbox[0].subject, 'Reminder: Study group starts soon')
+        self.assertEqual(send_due_reminders(), 0)
+
+    def test_tasks_and_events_share_one_email(self):
+        user = self.make_user()
+        TaskHelper.task(user, hours=3, title='Lab report')
+        self.event(user, minutes=30, title='Club meeting')
+        self.assertEqual(send_due_reminders(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.subject, 'Reminder: 1 due soon, 1 coming up')
+        self.assertIn('Lab report', message.body)
+        self.assertIn('Club meeting', message.body)
+
+    def test_event_settings_are_separate_from_task_settings(self):
+        user = self.make_user(email_reminders=False, event_reminders=True)
+        TaskHelper.task(user, hours=2, title='Quiz prep')
+        self.event(user, minutes=20, title='Tutoring')
+        send_due_reminders()
+        self.assertIn('Tutoring', mail.outbox[0].body)
+        self.assertNotIn('Quiz prep', mail.outbox[0].body)
+
+    def test_who_does_not_get_event_reminders(self):
+        self.event(self.make_user('off', event_reminders=False), minutes=20)
+        self.event(self.make_user('unverified', verified=False), minutes=20)
+        self.event(self.make_user('done'), minutes=20, completed_at=timezone.now())
+        self.event(self.make_user('started'), minutes=-5)
+        self.assertEqual(send_due_reminders(), 0)
+
+    def test_moving_an_event_allows_a_new_reminder(self):
+        user = self.make_user()
+        event = self.event(user, minutes=30)
+        send_due_reminders()
+        event.start_at = timezone.now() + timedelta(minutes=50)
+        event.end_at = event.start_at + timedelta(hours=1)
+        event.save()
+        self.assertEqual(send_due_reminders(), 1)
+        self.assertEqual(EventReminderLog.objects.count(), 2)
+
+    def test_event_reminder_settings_via_api(self):
+        user = self.make_user()
+        self.client.force_login(user)
+        body = self.client.patch('/api/auth/me/', {'event_reminders': False, 'event_reminder_minutes_before': 15},
+                                 content_type=JSON).json()
+        self.assertFalse(body['profile']['event_reminders'])
+        self.assertEqual(body['profile']['event_reminder_minutes_before'], 15)
+        bad = self.client.patch('/api/auth/me/', {'event_reminder_minutes_before': 45}, content_type=JSON)
+        self.assertEqual(bad.status_code, 400)
+
+
+class TaskHelper:
+    @staticmethod
+    def task(user, hours, title='Essay'):
+        return Assignment.objects.create(user=user, title=title, due_at=timezone.now() + timedelta(hours=hours))

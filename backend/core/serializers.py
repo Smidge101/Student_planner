@@ -61,18 +61,21 @@ class SignupSerializer(serializers.Serializer):
 
 
 REMINDER_HOURS = [1, 3, 6, 12, 24, 48]
+EVENT_REMINDER_MINUTES = [15, 30, 60, 120, 1440]
 
 
 class ProfileUpdateSerializer(serializers.ModelSerializer):
     """The profile fields the dashboard and settings can change."""
 
     reminder_hours_before = serializers.ChoiceField(choices=REMINDER_HOURS, required=False)
+    event_reminder_minutes_before = serializers.ChoiceField(choices=EVENT_REMINDER_MINUTES, required=False)
 
     class Meta:
         model = Profile
         fields = [
             'display_name', 'theme_mode', 'accent_color', 'timezone',
             'email_reminders', 'reminder_hours_before',
+            'event_reminders', 'event_reminder_minutes_before',
         ]
 
     def validate_display_name(self, value):
@@ -152,6 +155,8 @@ def me_payload(user):
             'accent_color': profile.accent_color,
             'email_reminders': profile.email_reminders,
             'reminder_hours_before': profile.reminder_hours_before,
+            'event_reminders': profile.event_reminders,
+            'event_reminder_minutes_before': profile.event_reminder_minutes_before,
             'email_verified': profile.email_verified,
         },
         'xp': xp,
