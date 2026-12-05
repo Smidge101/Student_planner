@@ -9,12 +9,17 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from django.core import signing
+
+from . import emails
 from .serializers import (
     ChangeEmailSerializer,
     ChangePasswordSerializer,
     DeleteAccountSerializer,
     FullNameSerializer,
     LoginSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     ProfileUpdateSerializer,
     SignupSerializer,
     me_payload,
@@ -64,6 +69,7 @@ class SignupView(AnonymousAuthView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         login(request, user)
+        emails.send_verification(user)
         return Response(me_payload(user), status=status.HTTP_201_CREATED)
 
 
@@ -137,8 +143,13 @@ class ChangeEmailView(SensitiveAccountView):
     def post(self, request):
         serializer = ChangeEmailSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
-        request.user.email = serializer.validated_data['email']
-        request.user.save(update_fields=['email'])
+        if serializer.validated_data['email'] != request.user.email:
+            request.user.email = serializer.validated_data['email']
+            request.user.save(update_fields=['email'])
+            # The new address hasn't been confirmed yet.
+            request.user.profile.email_verified = False
+            request.user.profile.save(update_fields=['email_verified'])
+            emails.send_verification(request.user)
         return Response(me_payload(request.user))
 
 
@@ -151,3 +162,60 @@ class DeleteAccountView(SensitiveAccountView):
         # Classes, tasks, events, XP, sessions and badges all cascade.
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+
+class PasswordResetRequestView(AnonymousAuthView):
+    """Always answers the same way, so it can't be used to find out which
+    emails have accounts."""
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(email__iexact=serializer.validated_data['email'], is_active=True).first()
+        if user:
+            emails.send_password_reset(user)
+        return Response({'detail': 'If an account uses that email, a reset link is on its way.'})
+
+
+class PasswordResetConfirmView(AnonymousAuthView):
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data['user']
+        user.set_password(serializer.validated_data['new_password'])
+        user.save(update_fields=['password'])  # also makes the link single-use
+        # Following a link sent to this address proves the user owns it.
+        if not user.profile.email_verified:
+            user.profile.email_verified = True
+            user.profile.save(update_fields=['email_verified'])
+        return Response({'detail': 'Password changed. You can log in now.'})
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def verify_email(request):
+    """Works logged in or out: the signed token says who and which address."""
+    invalid = Response(
+        {'detail': 'This link is invalid or has expired. You can send a new one from Settings.'},
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+    try:
+        user_id, email = emails.read_verify_token(str(request.data.get('token', '')))
+    except signing.BadSignature:
+        return invalid
+    user = User.objects.filter(pk=user_id, email__iexact=email).first()
+    if user is None:
+        return invalid  # account gone, or the email changed since the link was sent
+    if not user.profile.email_verified:
+        user.profile.email_verified = True
+        user.profile.save(update_fields=['email_verified'])
+    return Response({'detail': 'Email confirmed.', 'email': user.email})
+
+
+class ResendVerificationView(SensitiveAccountView):
+    def post(self, request):
+        if request.user.profile.email_verified:
+            return Response({'detail': 'Your email is already confirmed.'})
+        emails.send_verification(request.user)
+        return Response({'detail': f'We sent a new link to {request.user.email}.'})

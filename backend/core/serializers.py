@@ -152,9 +152,43 @@ def me_payload(user):
             'accent_color': profile.accent_color,
             'email_reminders': profile.email_reminders,
             'reminder_hours_before': profile.reminder_hours_before,
+            'email_verified': profile.email_verified,
         },
         'xp': xp,
         'level': level,
         'level_xp': progress.xp_for_level(level),
         'next_level_xp': progress.xp_for_level(level + 1),
     }
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password_confirm = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate(self, data):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.encoding import force_str
+        from django.utils.http import urlsafe_base64_decode
+
+        # A form-level error ("non_field_errors"), which the page shows on top.
+        invalid = serializers.ValidationError('This reset link is invalid or has expired. Ask for a new one.')
+        try:
+            user = User.objects.get(pk=force_str(urlsafe_base64_decode(data['uid'])))
+        except (User.DoesNotExist, ValueError, TypeError, OverflowError):
+            raise invalid
+        if not default_token_generator.check_token(user, data['token']):
+            raise invalid
+        if data['new_password'] != data['new_password_confirm']:
+            raise serializers.ValidationError({'new_password_confirm': 'Passwords do not match.'})
+        try:
+            validate_password(data['new_password'], user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'new_password': list(exc.messages)})
+        data['user'] = user
+        return data

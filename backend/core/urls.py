@@ -12,4 +12,8 @@ urlpatterns = [
     path('auth/change-password/', views.ChangePasswordView.as_view(), name='change-password'),
     path('auth/change-email/', views.ChangeEmailView.as_view(), name='change-email'),
     path('auth/delete-account/', views.DeleteAccountView.as_view(), name='delete-account'),
+    path('auth/password-reset/', views.PasswordResetRequestView.as_view(), name='password-reset'),
+    path('auth/password-reset/confirm/', views.PasswordResetConfirmView.as_view(), name='password-reset-confirm'),
+    path('auth/verify-email/', views.verify_email, name='verify-email'),
+    path('auth/resend-verification/', views.ResendVerificationView.as_view(), name='resend-verification'),
 ]

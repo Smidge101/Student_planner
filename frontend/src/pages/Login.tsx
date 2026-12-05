@@ -48,7 +48,7 @@ export default function Login() {
           {login.isPending ? 'Logging in…' : 'Log in'}
         </button>
         <p className="form-note">
-          Forgot your password? Password reset by email is coming soon.
+          <Link to="/forgot-password">Forgot your password?</Link>
         </p>
       </form>
       <p className="auth-switch">

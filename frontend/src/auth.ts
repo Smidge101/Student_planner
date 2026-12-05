@@ -105,3 +105,30 @@ export function useDeleteAccount() {
     },
   })
 }
+
+export function useRequestPasswordReset() {
+  return useMutation({
+    mutationFn: (data: { email: string }) => api<{ detail: string }>('/auth/password-reset/', 'POST', data),
+  })
+}
+
+export function useConfirmPasswordReset() {
+  return useMutation({
+    mutationFn: (data: { uid: string; token: string; new_password: string; new_password_confirm: string }) =>
+      api<{ detail: string }>('/auth/password-reset/confirm/', 'POST', data),
+  })
+}
+
+export function useVerifyEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (token: string) => api<{ detail: string; email: string }>('/auth/verify-email/', 'POST', { token }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
+  })
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: () => api<{ detail: string }>('/auth/resend-verification/', 'POST'),
+  })
+}

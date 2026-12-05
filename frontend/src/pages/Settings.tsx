@@ -3,7 +3,14 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '../api'
-import { useChangeEmail, useChangePassword, useDeleteAccount, useMe, useUpdateProfile } from '../auth'
+import {
+  useChangeEmail,
+  useChangePassword,
+  useDeleteAccount,
+  useMe,
+  useResendVerification,
+  useUpdateProfile,
+} from '../auth'
 import Modal, { ConfirmDialog } from '../components/Modal'
 import { useDeleteTerm, useSaveTerm, useTerms } from '../queries'
 import { PALETTE, PALETTE_KEYS } from '../theme'
@@ -151,6 +158,7 @@ function EmailForm({ me }: { me: Me }) {
 
   return (
     <Section title="Email">
+      <EmailStatus me={me} />
       <form className="form" onSubmit={onSubmit} noValidate>
         {change.error instanceof ApiError && change.error.detail && <p className="form-error" role="alert">{change.error.detail}</p>}
         <label className="field">
@@ -168,6 +176,23 @@ function EmailForm({ me }: { me: Me }) {
         </button>
       </form>
     </Section>
+  )
+}
+
+function EmailStatus({ me }: { me: Me }) {
+  const resend = useResendVerification()
+  if (me.profile.email_verified) {
+    return <p className="email-status ok">Confirmed: reminders can be sent to this address.</p>
+  }
+  return (
+    <div className="email-status pending">
+      <p>{resend.isSuccess ? resend.data.detail : 'Not confirmed yet. Check your inbox for our link.'}</p>
+      {!resend.isSuccess && (
+        <button className="btn btn-ghost btn-sm" onClick={() => resend.mutate()} disabled={resend.isPending}>
+          {resend.isPending ? 'Sending…' : 'Resend link'}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -213,7 +238,7 @@ function PasswordForm() {
         <button className="btn btn-primary" disabled={change.isPending || mismatch || Object.values(form).some((v) => !v)}>
           {change.isPending ? 'Saving…' : 'Change password'}
         </button>
-        <p className="form-note">Forgot your current password? Password reset by email is coming soon.</p>
+        <p className="form-note">Forgot your current password? Log out and use <strong>Forgot your password?</strong> on the login page.</p>
       </form>
     </Section>
   )
@@ -330,7 +355,10 @@ function NotificationsTab({ me }: { me: Me }) {
             ))}
           </select>
         </label>
-        <p className="muted small">Reminder emails go to <strong>{me.email}</strong>. Sending them is coming soon; your choice is saved now.</p>
+        <p className="muted small">
+          Reminder emails go to <strong>{me.email}</strong>
+          {me.profile.email_verified ? '.' : ' once you confirm it (see Settings → Account).'}
+        </p>
         <p className="muted small">Times use your time zone: <strong>{me.profile.timezone}</strong>.</p>
       </Section>
     </div>

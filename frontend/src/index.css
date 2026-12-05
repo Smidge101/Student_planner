@@ -624,3 +624,19 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 @media (max-width: 520px) {
   .settings-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Email confirmation ---------- */
+.verify-banner {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  background: color-mix(in srgb, #b8901f 14%, var(--surface)); border: 1px solid color-mix(in srgb, #b8901f 40%, var(--border));
+}
+.verify-banner > svg { color: #8a6a0e; }
+:root[data-theme="dark"] .verify-banner > svg { color: #e8c766; }
+.verify-banner p { flex: 1 1 240px; }
+.email-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: var(--radius-sm); font-size: 0.9rem; font-weight: 700; }
+.email-status.ok { background: color-mix(in srgb, #2b7f5c 12%, var(--surface)); color: #2b7f5c; }
+:root[data-theme="dark"] .email-status.ok { color: #6fcf9f; }
+.email-status.pending { background: color-mix(in srgb, #b8901f 12%, var(--surface)); }
+.email-status.pending p { flex: 1 1 200px; }
+.auth-card .spinner { display: inline-block; margin-top: 20px; }

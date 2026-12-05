@@ -232,6 +232,11 @@ class BugReportViewSet(OwnedViewSet):
     def get_queryset(self):
         return BugReport.objects.filter(user=self.request.user)
 
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        from core.emails import notify_owner_of_report  # core imports planner; avoid a cycle
+        notify_owner_of_report(serializer.instance)
+
     def get_throttles(self):
         # Only sending is limited; reading your own reports is not.
         return super().get_throttles() if self.request.method == 'POST' else []

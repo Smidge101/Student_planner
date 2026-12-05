@@ -53,6 +53,8 @@ class Profile(models.Model):
     )
     email_reminders = models.BooleanField(default=True)
     reminder_hours_before = models.PositiveSmallIntegerField(default=24)
+    # Reminders only go to confirmed addresses. Reset when the email changes.
+    email_verified = models.BooleanField(default=False)
 
     def __str__(self):
         return f'Profile of {self.user}'
@@ -336,3 +338,17 @@ class BugReport(models.Model):
 
     def __str__(self):
         return f'{self.get_kind_display()}: {self.message[:60]}'
+
+
+class ReminderLog(models.Model):
+    """One reminder sent for one task's due date, so nobody gets it twice.
+    Keyed on the due date too: moving the deadline allows a new reminder."""
+
+    assignment = models.ForeignKey(Assignment, on_delete=models.CASCADE, related_name='reminders')
+    due_at = models.DateTimeField()
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['assignment', 'due_at'], name='one_reminder_per_due_date'),
+        ]

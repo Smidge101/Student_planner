@@ -173,3 +173,30 @@ CSRF_COOKIE_HTTPONLY = False
 # the suite take minutes. Only `manage.py test` uses the fast one.
 if len(sys.argv) > 1 and sys.argv[1] == 'test':
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
+
+# ---------- Email ----------
+# Development: no EMAIL_HOST, so emails are printed in the runserver terminal.
+# Production (e.g. Resend): EMAIL_HOST=smtp.resend.com, EMAIL_PORT=587,
+# EMAIL_HOST_USER=resend, EMAIL_HOST_PASSWORD=<API key>.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+if EMAIL_HOST:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+    EMAIL_USE_TLS = True
+    EMAIL_TIMEOUT = 10
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'StudyWebPlanner <noreply@localhost>')
+
+# Where links in emails point (the React app) and where the admin lives.
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
+BACKEND_URL = os.environ.get('BACKEND_URL', 'http://127.0.0.1:8000')
+
+# Help-page reports are emailed here. Empty = only saved in the admin.
+REPORTS_EMAIL = os.environ.get('REPORTS_EMAIL', '')
+
+# Password reset links expire after an hour.
+PASSWORD_RESET_TIMEOUT = 60 * 60
