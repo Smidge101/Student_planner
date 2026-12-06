@@ -144,4 +144,5 @@ render.yaml    Render Blueprint      build.sh   build steps      DEPLOY.md   dep
 Icons by [Lucide](https://lucide.dev) (ISC license). Font: [Nunito](https://fonts.google.com/specimen/Nunito)
 (SIL Open Font License). All visuals are drawn with code; no images are used in the app.
 
-Built by [Smidge101](https://github.com/Smidge101).
+Built by **Lauren Goff**, Computer Science student at Southern Illinois University Edwardsville ·
+[LinkedIn](https://www.linkedin.com/in/lauren-goff020/) · [GitHub](https://github.com/Smidge101)

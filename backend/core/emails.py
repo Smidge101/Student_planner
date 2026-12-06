@@ -29,7 +29,7 @@ def _link(path, **params):
     return f"{settings.FRONTEND_URL.rstrip('/')}{path}{query}"
 
 
-def _send(to, subject, lines, button=None):
+def _send(to, subject, lines, button=None, reply_to=None):
     """Send a short email as plain text plus a simple HTML version.
 
     `lines` are paragraphs; `button` is an optional (label, url) call to action.
@@ -52,7 +52,9 @@ def _send(to, subject, lines, button=None):
         + ''.join(html_parts)
         + '</div>'
     )
-    message = EmailMultiAlternatives(subject, text, settings.DEFAULT_FROM_EMAIL, [to])
+    message = EmailMultiAlternatives(
+        subject, text, settings.DEFAULT_FROM_EMAIL, [to], reply_to=[reply_to] if reply_to else None,
+    )
     message.attach_alternative(html, 'text/html')
     message.send()
 
@@ -158,6 +160,13 @@ def notify_owner_of_report(report):
     out (only their account id), matching the privacy page."""
     if not settings.REPORTS_EMAIL:
         return
+    if report.kind == report.Kind.CONTACT:
+        # The sender typed their email so you can answer: "Reply" goes to them.
+        sender = [f'From: {report.contact_name} <{report.contact_email}>']
+        if report.user_id:
+            sender.append(f'(logged in as account #{report.user_id})')
+    else:
+        sender = [f'From account #{report.user_id}' if report.user_id else 'From a deleted account']
     try:
         _send(
             settings.REPORTS_EMAIL,
@@ -165,11 +174,12 @@ def notify_owner_of_report(report):
             [
                 f'Type: {report.get_kind_display()}',
                 f'Page: {report.page or "(not given)"}',
-                f'From account #{report.user_id}' if report.user_id else 'From a deleted account',
+                *sender,
                 'Message:',
                 report.message,
             ],
             button=('Open in admin', f"{settings.BACKEND_URL.rstrip('/')}/admin/planner/bugreport/{report.pk}/change/"),
+            reply_to=report.contact_email or None,
         )
     except Exception:  # a mail outage must never lose the report itself
         logger.exception('Could not email bug report %s', report.pk)

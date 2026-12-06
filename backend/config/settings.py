@@ -204,6 +204,8 @@ REST_FRAMEWORK = {
         'auth': '10/min',
         # "Try the demo" accounts per IP.
         'demo': '10/hour',
+        # Welcome-page contact form messages per IP.
+        'contact': '3/hour',
         # Help page bug reports per user.
         'reports': '5/hour',
     },

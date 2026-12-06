@@ -196,3 +196,23 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
             raise serializers.ValidationError({'new_password': list(exc.messages)})
         data['user'] = user
         return data
+
+
+class ContactSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100)
+    email = serializers.EmailField()
+    message = serializers.CharField(max_length=4000)
+    # Hidden on the page; people leave it empty, spam bots fill in every field.
+    website = serializers.CharField(required=False, allow_blank=True)
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError('Tell us your name.')
+        return value
+
+    def validate_message(self, value):
+        value = value.strip()
+        if len(value) < 10:
+            raise serializers.ValidationError('Tell us a little more (at least 10 characters).')
+        return value

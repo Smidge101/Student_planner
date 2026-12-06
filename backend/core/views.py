@@ -16,6 +16,7 @@ from . import demo, emails
 from .serializers import (
     ChangeEmailSerializer,
     ChangePasswordSerializer,
+    ContactSerializer,
     DeleteAccountSerializer,
     FullNameSerializer,
     LoginSerializer,
@@ -244,3 +245,31 @@ class StartDemoView(AnonymousAuthView):
         user = demo.create_demo_user(tz_name)
         login(request, user)
         return Response(me_payload(user), status=status.HTTP_201_CREATED)
+
+
+
+class ContactView(AnonymousAuthView):
+    """The welcome page's contact form: works for anyone, logged in or not.
+    Saved with Help-page reports (admin) and emailed to REPORTS_EMAIL."""
+
+    throttle_scope = 'contact'
+
+    def post(self, request):
+        from planner.models import BugReport  # core imports planner lazily elsewhere too
+
+        serializer = ContactSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        thanks = Response({'detail': "Thanks! Your message was sent. I'll reply by email."}, status=status.HTTP_201_CREATED)
+        if data.get('website'):
+            return thanks  # a bot filled the hidden field: pretend it worked, keep nothing
+        report = BugReport.objects.create(
+            user=request.user if request.user.is_authenticated else None,
+            kind=BugReport.Kind.CONTACT,
+            contact_name=data['name'],
+            contact_email=data['email'].lower(),
+            message=data['message'],
+            page='Welcome page',
+        )
+        emails.notify_owner_of_report(report)
+        return thanks

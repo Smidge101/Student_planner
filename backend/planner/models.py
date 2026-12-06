@@ -334,13 +334,15 @@ class Activity(models.Model):
 
 
 class BugReport(models.Model):
-    """Sent from the Help page to the site owner. Visible in the admin, since
-    the student is writing to the owner on purpose."""
+    """A message to the site owner: from the Help page (logged in) or the
+    welcome page's contact form (anyone). Visible in the admin, since the
+    sender is writing to the owner on purpose."""
 
     class Kind(models.TextChoices):
         BUG = 'bug', 'Something is broken'
         QUESTION = 'question', 'Question'
         IDEA = 'idea', 'Idea'
+        CONTACT = 'contact', 'Contact form'
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -351,6 +353,9 @@ class BugReport(models.Model):
     page = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     resolved = models.BooleanField(default=False)
+    # Contact form only: who to reply to (given by the sender on purpose).
+    contact_name = models.CharField(max_length=100, blank=True)
+    contact_email = models.EmailField(blank=True)
 
     class Meta:
         ordering = ['-created_at']
