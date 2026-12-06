@@ -211,10 +211,8 @@ REST_FRAMEWORK = {
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 CSRF_COOKIE_HTTPONLY = False
 
-# Tests create many users; the real (deliberately slow) password hasher made
-# the suite take minutes. Only `manage.py test` uses the fast one.
-if len(sys.argv) > 1 and sys.argv[1] == 'test':
-    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+# True while `manage.py test` runs (see the test overrides at the end).
+TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
 
 
 # ---------- Email ----------
@@ -261,6 +259,21 @@ if not DEBUG:
     if RENDER_EXTERNAL_HOSTNAME:
         FRONTEND_URL = os.environ.get('FRONTEND_URL', f'https://{RENDER_EXTERNAL_HOSTNAME}')
         BACKEND_URL = os.environ.get('BACKEND_URL', f'https://{RENDER_EXTERNAL_HOSTNAME}')
+
+# ---------- Test runs ----------
+# Tests must behave the same on any machine, whatever .env or the environment
+# says (CI has no .env, so DEBUG is off there).
+if TESTING:
+    # The real, deliberately slow password hasher made the suite take minutes.
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+    # The test client speaks plain HTTP; HTTPS redirects would turn every request into a 301.
+    SECURE_SSL_REDIRECT = False
+    SESSION_COOKIE_SECURE = False
+    CSRF_COOKIE_SECURE = False
+    # In-memory cache: the database cache table isn't created in the test database.
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+    # Never send real email from tests (Django's test runner also swaps in its outbox).
+    EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 
 # Errors go to the console, which Render shows under "Logs".
 LOGGING = {
