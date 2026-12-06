@@ -27,6 +27,7 @@ export interface Me {
     event_reminders: boolean
     event_reminder_minutes_before: number
     email_verified: boolean
+    is_demo: boolean
   }
   xp: number
   level: number

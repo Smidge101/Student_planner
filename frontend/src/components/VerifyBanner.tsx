@@ -13,7 +13,7 @@ export default function VerifyBanner() {
     try { return sessionStorage.getItem(DISMISS_KEY) === '1' } catch { return false }
   })
 
-  if (!me || me.profile.email_verified || dismissed) return null
+  if (!me || me.profile.email_verified || me.profile.is_demo || dismissed) return null
 
   return (
     <div className="verify-banner" role="status">

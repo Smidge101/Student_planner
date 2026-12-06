@@ -12,6 +12,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 import { browserTimeZone, useLogout, useMe, useUpdateProfile } from '../auth'
 import AchievementWatcher from './AchievementWatcher'
+import DemoBanner from './DemoBanner'
 import VerifyBanner from './VerifyBanner'
 import Logo from './Logo'
 
@@ -68,6 +69,7 @@ export default function AppLayout() {
         </button>
       </aside>
       <main id="main" className="content" tabIndex={-1}>
+        <DemoBanner />
         <VerifyBanner />
         <Outlet />
       </main>

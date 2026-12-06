@@ -640,3 +640,17 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .email-status.pending { background: color-mix(in srgb, #b8901f 12%, var(--surface)); }
 .email-status.pending p { flex: 1 1 200px; }
 .auth-card .spinner { display: inline-block; margin-top: 20px; }
+
+/* ---------- Demo ---------- */
+.demo-banner {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.demo-banner > svg { color: var(--accent-text); }
+.demo-banner p { flex: 1 1 260px; }
+.hero-note { margin-top: 14px !important; font-size: 0.95rem !important; }
+.hero-note a { white-space: nowrap; }
+.demo-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 12px; color: var(--muted); font-size: 0.85rem; }
+.demo-divider::before, .demo-divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.demo-error { margin-top: 10px; }

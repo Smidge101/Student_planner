@@ -51,7 +51,7 @@ class CronReminderTests(TestCase):
     @override_settings(CRON_SECRET='s3cret-value')
     def test_right_secret_sends(self):
         response = self.client.post(self.URL, HTTP_AUTHORIZATION='Bearer s3cret-value')
-        self.assertEqual(response.json(), {'sent': 1})
+        self.assertEqual(response.json(), {'sent': 1, 'demo_accounts_removed': 0})
         self.assertEqual(len(mail.outbox), 1)
 
     @override_settings(CRON_SECRET='s3cret-value')

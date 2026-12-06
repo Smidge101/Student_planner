@@ -66,6 +66,8 @@ class Profile(models.Model):
     event_reminder_minutes_before = models.PositiveSmallIntegerField(default=60)
     # Reminders only go to confirmed addresses. Reset when the email changes.
     email_verified = models.BooleanField(default=False)
+    # Temporary "Try the demo" account, deleted 24 hours after creation.
+    is_demo = models.BooleanField(default=False)
 
     def __str__(self):
         return f'Profile of {self.user}'

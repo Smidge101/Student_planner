@@ -2,6 +2,7 @@ import { CalendarDays, CheckCheck, BookOpen, Timer, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import Logo from '../components/Logo'
+import TryDemoButton from '../components/TryDemoButton'
 
 const FEATURES = [
   { icon: BookOpen, title: 'Class management', text: 'Add your classes and their weekly times.' },
@@ -31,8 +32,12 @@ export default function Landing() {
           </p>
           <div className="hero-actions">
             <Link to="/signup" className="btn btn-primary btn-lg">Get started</Link>
-            <Link to="/login" className="btn btn-ghost btn-lg">I have an account</Link>
+            <TryDemoButton />
           </div>
+          <p className="hero-note">
+            Just looking? The demo opens a sample student's planner, no sign-up needed.{' '}
+            <Link to="/login">I have an account</Link>
+          </p>
         </section>
 
         <section className="features" aria-labelledby="features-heading">

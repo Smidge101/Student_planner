@@ -406,11 +406,14 @@ def dashboard(request):
 @permission_classes([AllowAny])
 def cron_send_reminders(request):
     """Called every 15 minutes by a scheduler (GitHub Actions) with
-    `Authorization: Bearer <CRON_SECRET>`. Off unless CRON_SECRET is set."""
+    `Authorization: Bearer <CRON_SECRET>`. Off unless CRON_SECRET is set.
+    Sends reminders and removes demo accounts older than 24 hours."""
+    from core.demo import delete_expired_demo_accounts
+
     from .reminders import send_due_reminders
 
     expected = settings.CRON_SECRET
     given = request.headers.get('Authorization', '').removeprefix('Bearer ').strip()
     if not expected or not hmac.compare_digest(given.encode(), expected.encode()):
         return Response(status=status.HTTP_404_NOT_FOUND)  # don't reveal the URL exists
-    return Response({'sent': send_due_reminders()})
+    return Response({'sent': send_due_reminders(), 'demo_accounts_removed': delete_expired_demo_accounts()})

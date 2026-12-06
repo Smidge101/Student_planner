@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { useLogin } from '../auth'
 import AuthCard from '../components/AuthCard'
+import TryDemoButton from '../components/TryDemoButton'
 
 export default function Login() {
   const login = useLogin()
@@ -54,6 +55,8 @@ export default function Login() {
       <p className="auth-switch">
         New here? <Link to="/signup">Create an account</Link>
       </p>
+      <div className="demo-divider"><span>or</span></div>
+      <TryDemoButton className="btn btn-ghost btn-block" />
     </AuthCard>
   )
 }

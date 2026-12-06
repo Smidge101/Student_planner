@@ -156,6 +156,7 @@ def me_payload(user):
             'event_reminders': profile.event_reminders,
             'event_reminder_minutes_before': profile.event_reminder_minutes_before,
             'email_verified': profile.email_verified,
+            'is_demo': profile.is_demo,
         },
         'xp': xp,
         'level': level,

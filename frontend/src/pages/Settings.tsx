@@ -91,6 +91,20 @@ function fieldError(error: unknown, name: string) {
 // ---------- Account ----------
 
 function AccountTab({ me }: { me: Me }) {
+  if (me.profile.is_demo) {
+    return (
+      <div className="settings-grid">
+        <NamesForm me={me} />
+        <Section title="Email, password and deleting">
+          <p className="muted">
+            This is a demo account, so email, password and account deletion are turned off.
+            It's deleted automatically 24 hours after you opened it.
+          </p>
+          <p className="muted small">Create your own free account (use the button at the top of the page) to keep your planner.</p>
+        </Section>
+      </div>
+    )
+  }
   return (
     <div className="settings-grid">
       <NamesForm me={me} />
@@ -373,8 +387,11 @@ function NotificationsTab({ me }: { me: Me }) {
         <p className="muted small">For events you add to your calendar, like study sessions or club meetings. You can pick a different time for any single event when you add or edit it.</p>
       </Section>
       <Section title="Where reminders go">
+        {me.profile.is_demo && (
+          <p className="email-status pending">Demo accounts never get emails, so you can try these settings safely.</p>
+        )}
         <p className="muted small">
-          Reminder emails go to <strong>{me.email}</strong>
+          Reminder emails go to <strong>{me.profile.is_demo ? 'your own account\'s email' : me.email}</strong>
           {me.profile.email_verified ? '.' : ' once you confirm it (see Settings → Account).'}
           {' '}Tasks and events that come up at the same time arrive in one email.
         </p>

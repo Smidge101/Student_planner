@@ -141,3 +141,14 @@ export function useResendVerification() {
     mutationFn: () => api<{ detail: string }>('/auth/resend-verification/', 'POST'),
   })
 }
+
+export function useStartDemo() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<Me>('/auth/demo/', 'POST', { timezone: browserTimeZone() }),
+    onSuccess: (me) => {
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
+      queryClient.setQueryData(ME_KEY, me)
+    },
+  })
+}

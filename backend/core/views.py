@@ -4,6 +4,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -11,7 +12,7 @@ from rest_framework.views import APIView
 
 from django.core import signing
 
-from . import emails
+from . import demo, emails
 from .serializers import (
     ChangeEmailSerializer,
     ChangePasswordSerializer,
@@ -128,7 +129,17 @@ class SensitiveAccountView(APIView):
     throttle_scope = 'auth'
 
 
-class ChangePasswordView(SensitiveAccountView):
+class NotForDemoAccounts(SensitiveAccountView):
+    """Email and password changes are off for demo accounts, so a demo can't
+    be used to send email to someone else's address."""
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        if request.user.is_authenticated and request.user.profile.is_demo:
+            raise PermissionDenied('Demo accounts can\'t do this. Create your own free account to use it.')
+
+
+class ChangePasswordView(NotForDemoAccounts):
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
@@ -139,7 +150,7 @@ class ChangePasswordView(SensitiveAccountView):
         return Response({'detail': 'Password changed.'})
 
 
-class ChangeEmailView(SensitiveAccountView):
+class ChangeEmailView(NotForDemoAccounts):
     def post(self, request):
         serializer = ChangeEmailSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
@@ -213,9 +224,23 @@ def verify_email(request):
     return Response({'detail': 'Email confirmed.', 'email': user.email})
 
 
-class ResendVerificationView(SensitiveAccountView):
+class ResendVerificationView(NotForDemoAccounts):
     def post(self, request):
         if request.user.profile.email_verified:
             return Response({'detail': 'Your email is already confirmed.'})
         emails.send_verification(request.user)
         return Response({'detail': f'We sent a new link to {request.user.email}.'})
+
+
+
+class StartDemoView(AnonymousAuthView):
+    """"Try the demo": creates a fresh demo account with sample data and logs
+    the visitor in. Rate limited per IP like signup."""
+
+    throttle_scope = 'demo'
+
+    def post(self, request):
+        tz_name = str(request.data.get('timezone', 'UTC'))[:64]
+        user = demo.create_demo_user(tz_name)
+        login(request, user)
+        return Response(me_payload(user), status=status.HTTP_201_CREATED)
