@@ -272,6 +272,9 @@ if TESTING:
     CSRF_COOKIE_SECURE = False
     # In-memory cache: the database cache table isn't created in the test database.
     CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+    # Production's storage needs the file list `collectstatic` writes during a
+    # deploy; tests render admin pages without one.
+    STORAGES = {**STORAGES, 'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}}
     # Never send real email from tests (Django's test runner also swaps in its outbox).
     EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 
