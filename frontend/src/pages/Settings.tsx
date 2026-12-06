@@ -200,7 +200,13 @@ function EmailStatus({ me }: { me: Me }) {
   }
   return (
     <div className="email-status pending">
-      <p>{resend.isSuccess ? resend.data.detail : 'Not confirmed yet. Check your inbox for our link.'}</p>
+      <p>
+        {resend.isSuccess
+          ? resend.data.detail
+          : resend.error instanceof ApiError && resend.error.detail
+          ? resend.error.detail
+          : 'Not confirmed yet. Check your inbox for our link.'}
+      </p>
       {!resend.isSuccess && (
         <button className="btn btn-ghost btn-sm" onClick={() => resend.mutate()} disabled={resend.isPending}>
           {resend.isPending ? 'Sending…' : 'Resend link'}

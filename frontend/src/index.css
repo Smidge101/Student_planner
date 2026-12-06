@@ -708,3 +708,12 @@ html { scroll-behavior: smooth; }
   .contact-section { grid-template-columns: 1fr; }
   .nav-anchor { display: none; }
 }
+
+.demo-thanks { font-weight: 700; color: var(--accent-text); }
+.choice-group { display: grid; gap: 8px; }
+.choice {
+  text-align: left; padding: 12px 14px; border-radius: var(--radius-sm); font-weight: 700;
+  border: 2px solid var(--border); background: var(--surface-2); color: var(--text);
+}
+.choice:hover { border-color: var(--accent-soft); }
+.choice[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }

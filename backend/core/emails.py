@@ -59,6 +59,21 @@ def _send(to, subject, lines, button=None, reply_to=None):
     message.send()
 
 
+def safely(send, *args):
+    """Run one of the send_* functions; never let a mail problem break the
+    request around it. Returns True if the email went out.
+
+    Without a verified domain, Resend refuses recipients other than the
+    account owner, so sign-up and password reset must still work then.
+    """
+    try:
+        send(*args)
+        return True
+    except Exception:
+        logger.exception('Could not send %s', getattr(send, '__name__', 'email'))
+        return False
+
+
 def _greeting(user):
     return f'Hi {user.profile.display_name or user.full_name.split(" ")[0] or user.username},'
 
@@ -183,3 +198,22 @@ def notify_owner_of_report(report):
         )
     except Exception:  # a mail outage must never lose the report itself
         logger.exception('Could not email bug report %s', report.pk)
+
+
+def notify_owner_of_feedback(report):
+    """Demo feedback to the owner (same address as bug reports)."""
+    if not settings.REPORTS_EMAIL:
+        return
+    try:
+        _send(
+            settings.REPORTS_EMAIL,
+            f'[StudyWebPlanner] Demo feedback: {report.get_would_use_display()}',
+            [
+                f'Would they use it? {report.get_would_use_display()}',
+                'Comment:',
+                report.message or '(no comment)',
+            ],
+            button=('Open in admin', f"{settings.BACKEND_URL.rstrip('/')}/admin/planner/bugreport/{report.pk}/change/"),
+        )
+    except Exception:
+        logger.exception('Could not email demo feedback %s', report.pk)

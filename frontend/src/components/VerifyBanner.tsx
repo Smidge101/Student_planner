@@ -1,6 +1,7 @@
 import { MailWarning, X } from 'lucide-react'
 import { useState } from 'react'
 
+import { ApiError } from '../api'
 import { useMe, useResendVerification } from '../auth'
 
 const DISMISS_KEY = 'studywebplanner:verify-banner-dismissed'
@@ -21,6 +22,8 @@ export default function VerifyBanner() {
       <p>
         {resend.isSuccess
           ? resend.data.detail
+          : resend.error instanceof ApiError && resend.error.detail
+          ? resend.error.detail
           : <>Confirm <strong>{me.email}</strong> to get due-date reminders. Check your inbox for our link.</>}
       </p>
       {!resend.isSuccess && (

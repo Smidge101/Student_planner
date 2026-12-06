@@ -17,6 +17,7 @@ from .serializers import (
     ChangeEmailSerializer,
     ChangePasswordSerializer,
     ContactSerializer,
+    DemoFeedbackSerializer,
     DeleteAccountSerializer,
     FullNameSerializer,
     LoginSerializer,
@@ -71,7 +72,7 @@ class SignupView(AnonymousAuthView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         login(request, user)
-        emails.send_verification(user)
+        emails.safely(emails.send_verification, user)  # the account works either way
         return Response(me_payload(user), status=status.HTTP_201_CREATED)
 
 
@@ -161,7 +162,7 @@ class ChangeEmailView(NotForDemoAccounts):
             # The new address hasn't been confirmed yet.
             request.user.profile.email_verified = False
             request.user.profile.save(update_fields=['email_verified'])
-            emails.send_verification(request.user)
+            emails.safely(emails.send_verification, request.user)
         return Response(me_payload(request.user))
 
 
@@ -186,7 +187,7 @@ class PasswordResetRequestView(AnonymousAuthView):
         serializer.is_valid(raise_exception=True)
         user = User.objects.filter(email__iexact=serializer.validated_data['email'], is_active=True).first()
         if user:
-            emails.send_password_reset(user)
+            emails.safely(emails.send_password_reset, user)  # same answer either way
         return Response({'detail': 'If an account uses that email, a reset link is on its way.'})
 
 
@@ -229,7 +230,11 @@ class ResendVerificationView(NotForDemoAccounts):
     def post(self, request):
         if request.user.profile.email_verified:
             return Response({'detail': 'Your email is already confirmed.'})
-        emails.send_verification(request.user)
+        if not emails.safely(emails.send_verification, request.user):
+            return Response(
+                {'detail': "We couldn't send the email right now. Please try again later."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         return Response({'detail': f'We sent a new link to {request.user.email}.'})
 
 
@@ -273,3 +278,26 @@ class ContactView(AnonymousAuthView):
         )
         emails.notify_owner_of_report(report)
         return thanks
+
+
+
+class DemoFeedbackView(APIView):
+    """"Would you use this?" from the demo banner. Logged in (demo or real)."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'contact'
+
+    def post(self, request):
+        from planner.models import BugReport
+
+        serializer = DemoFeedbackSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        report = BugReport.objects.create(
+            user=request.user,
+            kind=BugReport.Kind.FEEDBACK,
+            would_use=serializer.validated_data['would_use'],
+            message=serializer.validated_data.get('comment', '').strip(),
+            page='Demo',
+        )
+        emails.notify_owner_of_feedback(report)
+        return Response({'detail': 'Thank you! Your feedback was sent.'}, status=status.HTTP_201_CREATED)

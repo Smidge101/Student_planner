@@ -343,6 +343,7 @@ class BugReport(models.Model):
         QUESTION = 'question', 'Question'
         IDEA = 'idea', 'Idea'
         CONTACT = 'contact', 'Contact form'
+        FEEDBACK = 'feedback', 'Demo feedback'
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -356,6 +357,14 @@ class BugReport(models.Model):
     # Contact form only: who to reply to (given by the sender on purpose).
     contact_name = models.CharField(max_length=100, blank=True)
     contact_email = models.EmailField(blank=True)
+
+    class WouldUse(models.TextChoices):
+        YES = 'yes', "Yes, I'd use it"
+        MAYBE = 'maybe', 'Maybe'
+        NO = 'no', 'Not for me'
+
+    # Demo feedback only: "Would you use this?"
+    would_use = models.CharField(max_length=5, choices=WouldUse.choices, blank=True)
 
     class Meta:
         ordering = ['-created_at']
@@ -389,3 +398,17 @@ class EventReminderLog(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['event', 'start_at'], name='one_reminder_per_event_start'),
         ]
+
+
+class DemoVisit(models.Model):
+    """One row each time someone clicks "Try the demo". Kept after the demo
+    account itself is deleted, so you can see how many people tried it.
+    Stores no personal data."""
+
+    started_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-started_at']
+
+    def __str__(self):
+        return f'Demo started {self.started_at:%Y-%m-%d %H:%M}'

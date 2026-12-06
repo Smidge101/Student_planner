@@ -22,6 +22,7 @@ from planner.models import (
     CalendarEvent,
     ClassMeeting,
     Course,
+    DemoVisit,
     PomodoroSession,
     Term,
     UserAchievement,
@@ -171,6 +172,7 @@ def create_demo_user(tz_name='UTC'):
             ua = UserAchievement.objects.create(user=user, achievement=achievement, seen=seen)
             UserAchievement.objects.filter(pk=ua.pk).update(unlocked_at=now - timedelta(days=days_ago))
 
+    DemoVisit.objects.create()
     _enforce_cap()
     return user
 

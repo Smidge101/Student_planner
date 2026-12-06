@@ -9,6 +9,7 @@ urlpatterns = [
     path('auth/login/', views.LoginView.as_view(), name='login'),
     path('auth/demo/', views.StartDemoView.as_view(), name='start-demo'),
     path('contact/', views.ContactView.as_view(), name='contact'),
+    path('feedback/', views.DemoFeedbackView.as_view(), name='demo-feedback'),
     path('auth/logout/', views.logout_view, name='logout'),
     path('auth/me/', views.me, name='me'),
     path('auth/change-password/', views.ChangePasswordView.as_view(), name='change-password'),

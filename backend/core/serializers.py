@@ -216,3 +216,8 @@ class ContactSerializer(serializers.Serializer):
         if len(value) < 10:
             raise serializers.ValidationError('Tell us a little more (at least 10 characters).')
         return value
+
+
+class DemoFeedbackSerializer(serializers.Serializer):
+    would_use = serializers.ChoiceField(choices=['yes', 'maybe', 'no'])
+    comment = serializers.CharField(max_length=2000, required=False, allow_blank=True)
