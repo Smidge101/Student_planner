@@ -22,7 +22,7 @@ export default function Classes() {
     <>
       <div className="page-head">
         <h1 className="page-title">My Classes</h1>
-        <button className="btn btn-primary" onClick={() => setAdding(true)}>
+        <button className="btn btn-primary" data-tour="add-class" onClick={() => setAdding(true)}>
           <Plus aria-hidden="true" /> Add class
         </button>
       </div>
@@ -44,8 +44,8 @@ export default function Classes() {
       )}
 
       <ul className="course-grid">
-        {courses.data?.map((course) => (
-          <li key={course.id} className="course-card card" style={courseColorStyle(course.color)}>
+        {courses.data?.map((course, i) => (
+          <li key={course.id} data-tour={i === 0 ? 'class-card' : undefined} className="course-card card" style={courseColorStyle(course.color)}>
             <span className="course-icon" aria-hidden="true"><BookOpen /></span>
             <div className="course-info">
               <h2>

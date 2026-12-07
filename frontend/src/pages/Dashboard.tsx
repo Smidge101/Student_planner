@@ -42,7 +42,7 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className="dashboard-grid">
-          <section className="card panel" aria-labelledby="tasks-heading" aria-busy={dashboard.isPending}>
+          <section className="card panel" data-tour="tasks" aria-labelledby="tasks-heading" aria-busy={dashboard.isPending}>
             <div className="panel-head">
               <h2 id="tasks-heading">Upcoming Tasks</h2>
               <Link to="/classes" className="panel-link">View all <ArrowRight aria-hidden="true" /></Link>
@@ -96,7 +96,7 @@ function WelcomeCard({ me, achievements }: { me: Me; achievements?: DashboardDat
     <section className="card welcome" aria-labelledby="welcome-heading">
       <div className="welcome-main">
         <h1 id="welcome-heading">Welcome back, {me.display_name}!</h1>
-        <div className="level-row">
+        <div className="level-row" data-tour="xp">
           <span className="level-label">Level {me.level}</span>
           <div
             className="xp-bar"
@@ -136,7 +136,7 @@ function WelcomeCard({ me, achievements }: { me: Me; achievements?: DashboardDat
         </div>
       </div>
 
-      <div className="theme-picker">
+      <div className="theme-picker" data-tour="theme">
         <div className="swatches" role="group" aria-label="Dashboard color">
           {PALETTE_KEYS.map((key) => (
             <button
@@ -218,7 +218,7 @@ function suggestion(data: DashboardData): { text: string; action: string; to: st
 function SuggestedCard({ data }: { data?: DashboardData }) {
   const tip = data ? suggestion(data) : null
   return (
-    <section className="card panel suggested" aria-labelledby="suggested-heading">
+    <section className="card panel suggested" data-tour="suggested" aria-labelledby="suggested-heading">
       <h2 id="suggested-heading"><Lightbulb aria-hidden="true" /> Suggested</h2>
       {tip && (
         <>

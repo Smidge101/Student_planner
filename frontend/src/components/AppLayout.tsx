@@ -15,6 +15,7 @@ import AchievementWatcher from './AchievementWatcher'
 import DemoBanner from './DemoBanner'
 import VerifyBanner from './VerifyBanner'
 import Logo from './Logo'
+import Tour from './Tour'
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -43,6 +44,7 @@ export default function AppLayout() {
     <div className="app">
       <a href="#main" className="skip-link">Skip to content</a>
       <AchievementWatcher />
+      <Tour />
       <aside className="sidebar">
         <NavLink to="/dashboard" className="sidebar-logo" aria-label="StudyWebPlanner dashboard">
           <Logo />
@@ -51,7 +53,7 @@ export default function AppLayout() {
           <ul className="nav-list">
             {NAV.map(({ to, label, icon: Icon }) => (
               <li key={to}>
-                <NavLink to={to} className="nav-link">
+                <NavLink to={to} className="nav-link" data-tour={`nav-${label.toLowerCase()}`}>
                   <Icon aria-hidden="true" />
                   <span>{label}</span>
                 </NavLink>

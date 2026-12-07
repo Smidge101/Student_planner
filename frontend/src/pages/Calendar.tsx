@@ -73,12 +73,12 @@ export default function Calendar() {
     <div className="calendar-page">
       <div className="page-head">
         <h1 className="page-title">Calendar</h1>
-        <button className="btn btn-primary" onClick={() => setAdding(anchor)}>
+        <button className="btn btn-primary" data-tour="add-event" onClick={() => setAdding(anchor)}>
           <Plus aria-hidden="true" /> Add event
         </button>
       </div>
 
-      <div className="card calendar-card">
+      <div className="card calendar-card" data-tour="calendar">
         <div className="calendar-toolbar">
           <div className="calendar-nav">
             <button className="icon-button" onClick={() => move(-1)} aria-label={`Previous ${view}`}><ChevronLeft aria-hidden="true" /></button>

@@ -185,3 +185,11 @@ class AdminPrivacyTests(TestCase):
     def test_student_models_are_not_in_admin(self):
         self.assertEqual(self.client.get('/admin/planner/course/').status_code, 404)
         self.assertEqual(self.client.get('/admin/planner/assignment/').status_code, 404)
+
+
+class TourTests(AccountTest):
+    def test_new_accounts_see_the_tour_until_it_is_done(self):
+        self.assertFalse(self.client.get('/api/auth/me/').json()['profile']['tour_done'])
+        self.assertTrue(self.patch({'tour_done': True}).json()['profile']['tour_done'])
+        self.ana.profile.refresh_from_db()
+        self.assertTrue(self.ana.profile.tour_done)

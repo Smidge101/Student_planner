@@ -1,8 +1,9 @@
-import { BookOpen, CalendarDays, Send, Settings, Timer, Trophy } from 'lucide-react'
+import { BookOpen, CalendarDays, Map as MapIcon, Send, Settings, Timer, Trophy } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 
 import { ApiError } from '../api'
+import { startTour } from '../tour'
 import { useMyReports, useSendReport } from '../queries'
 import { useToast } from '../toast'
 import type { ReportKind } from '../types'
@@ -67,7 +68,12 @@ const KIND_LABELS: Record<ReportKind, string> = {
 export default function Help() {
   return (
     <div className="help-page">
-      <h1 className="page-title">Help</h1>
+      <div className="page-head">
+        <h1 className="page-title">Help</h1>
+        <button className="btn btn-ghost" onClick={startTour}>
+          <MapIcon aria-hidden="true" /> Replay the tour
+        </button>
+      </div>
       <div className="help-layout">
         <section className="card panel" aria-labelledby="guide-heading">
           <h2 id="guide-heading">How StudyWebPlanner works</h2>

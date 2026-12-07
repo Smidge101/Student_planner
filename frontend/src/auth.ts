@@ -73,6 +73,7 @@ export type ProfileUpdate = Partial<
     | 'reminder_hours_before'
     | 'event_reminders'
     | 'event_reminder_minutes_before'
+    | 'tour_done'
   >
 > & { display_name?: string; full_name?: string }
 

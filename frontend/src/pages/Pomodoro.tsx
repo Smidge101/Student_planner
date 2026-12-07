@@ -204,7 +204,7 @@ export default function Pomodoro() {
     <div className="pomodoro-page">
       <h1 className="page-title">Pomodoro</h1>
       <div className="pomodoro-layout">
-        <section className={`card timer-card phase-${phase}${running ? ' is-running' : ''}`} aria-labelledby="timer-heading">
+        <section data-tour="timer" className={`card timer-card phase-${phase}${running ? ' is-running' : ''}`} aria-labelledby="timer-heading">
           <div className="timer-scene" aria-hidden="true">
             <span className="orb orb-1" /><span className="orb orb-2" /><span className="orb orb-3" />
           </div>
@@ -253,7 +253,7 @@ export default function Pomodoro() {
           {timer && earned > 0 && <p className="muted small">Earned this session: <strong>{earned} XP</strong></p>}
         </section>
 
-        <section className="card panel pomodoro-settings" aria-labelledby="settings-heading">
+        <section className="card panel pomodoro-settings" data-tour="pomodoro-settings" aria-labelledby="settings-heading">
           <h2 id="settings-heading">Settings</h2>
           <fieldset className="field" disabled={Boolean(timer)}>
             <legend>Focus time</legend>

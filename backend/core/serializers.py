@@ -73,7 +73,7 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
         fields = [
             'display_name', 'theme_mode', 'accent_color', 'timezone',
             'email_reminders', 'reminder_hours_before',
-            'event_reminders', 'event_reminder_minutes_before',
+            'event_reminders', 'event_reminder_minutes_before', 'tour_done',
         ]
 
     def validate_display_name(self, value):
@@ -157,6 +157,7 @@ def me_payload(user):
             'event_reminder_minutes_before': profile.event_reminder_minutes_before,
             'email_verified': profile.email_verified,
             'is_demo': profile.is_demo,
+            'tour_done': profile.tour_done,
         },
         'xp': xp,
         'level': level,
